@@ -1,12 +1,12 @@
 {
   "schemaVersion": 2,
   "defaultHostVersion": "0.2.1-rc.4",
-  "hostRange": ">=0.2.1-rc.2 <0.3.0-0 || >=0.2.2-rc.1 <0.3.0-0",
+  "hostRange": ">=0.2.1-rc.2 <0.3.0-0 || >=0.2.2-rc.1 <0.3.0-0 || 0.3.0-rc.2",
   "platformPeers": {
     "@deepseek-ai/cordis": "^4.0.5",
     "@deepseek-ai/schemastery": "^3.18.5",
-    "react": "^18.3.0",
-    "react-dom": "^18.3.0"
+    "react": "^18.3.0 || ^19.3.1",
+    "react-dom": "^18.3.0 || ^19.3.1"
   },
   "runtimeVersions": {
     "node": "24.22.1",

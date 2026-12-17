@@ -195,7 +195,9 @@ export function ConversationWidthControls({ container, phase }: ConversationWidt
       // Match ChatView's padding: composer clearance + 16px on each edge. Measure the pane, not the window.
       const clearance = Number.parseFloat(getComputedStyle(container).getPropertyValue('--dsh-composer-side-clearance')) || 0
       const available = Math.max(0, scroll.clientWidth - 2 * (clearance + 16))
-      const offset = scroll.getBoundingClientRect().left - container.getBoundingClientRect().left + scroll.clientWidth / 2 - container.clientWidth / 2
+      // The Session panel can reserve part of the scrollport without changing clientWidth.
+      const inset = Number.parseFloat(getComputedStyle(scroll).paddingInlineEnd) || 0
+      const offset = scroll.getBoundingClientRect().left - container.getBoundingClientRect().left + (scroll.clientWidth - inset - container.clientWidth) / 2
       // Same breakpoint as ConversationRoot's phone rule, which gives the input card the full width.
       const phone = window.matchMedia('(max-width: 640px)').matches
       setGeometry(previous =>

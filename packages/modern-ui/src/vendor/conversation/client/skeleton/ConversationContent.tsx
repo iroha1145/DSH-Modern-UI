@@ -44,6 +44,7 @@ function ConversationComposer(props: ConversationContentProps) {
     const scroller = seat?.parentElement ?? null
     if (seat === null || scroller === null) return
     seatObserver.current = new ResizeObserver(() => {
+      scroller.style.setProperty('--dsh-conversation-viewport-width', `${scroller.clientWidth}px`)
       scroller.style.setProperty('--dsh-composer-height', `${seat.offsetHeight}px`)
       scroller.style.setProperty(
         '--dsh-conversation-viewport-height',
@@ -160,6 +161,7 @@ export function ConversationContent(props: ConversationContentProps) {
       ref={setBody}
       className={clsx(css.body, props.variant === 'embedded' && css.embeddedBody)}
       data-conversation-content=""
+      data-conversation-variant={props.variant}
       data-conversation-session={sessionId}
       data-conversation-region="chat"
       data-content-phase={phase}

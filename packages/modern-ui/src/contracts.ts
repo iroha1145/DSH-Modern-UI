@@ -13,7 +13,7 @@ import type * as translationLocale from './vendor/translation/client/locales.ts'
 import type * as markdownPreviewLocale from './vendor/documentpreview/client/markdown/locales.ts'
 import type * as planPreviewLocale from './vendor/plan/client/locales.ts'
 import type * as reasoningLocale from './vendor/settings-models/client/locales.ts'
-import type { ModelOptionsOwner, ModelParametersOwner } from './model-extras.tsx'
+import type { ModelOptionsOwner, ModelPaneOwner, ModelParametersOwner } from './model-extras.tsx'
 
 export type { MessageCodeOwnerProps }
 
@@ -29,6 +29,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
     'modern-reasoning': keyof typeof reasoningLocale.zh
   }
   interface SlotMap {
+    /** The host's Session panel mounts here; older hosts leave the seat empty. */
+    'conversation.chat.aside': { kind: 'single'; scope: 'session' }
     /** Code-fence presenters select from authored content; the standard CodeBlock has priority 100. */
     'conversation.chat.message.code': { kind: 'chain'; scope: 'session'; owner: MessageCodeOwnerProps }
     /**
@@ -39,9 +41,10 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
     /**
      * Session options that are not about one provider's model. Official 0.2.2-rc.2 declares this list in its own
      * model menu and puts the Team mode switch there; Modern UI owns the seat, so it declares the list itself and
-     * shows the rows in the same menu as the provider's. Earlier releases register nothing here. The installed
-     * typings predate the official declaration, which has the same shape.
+     * shows the rows in the same menu as the provider's. Earlier releases register nothing here.
      */
     'conversation.input.model.options': { kind: 'list'; scope: 'session'; owner: ModelOptionsOwner }
+    /** Session options may open a keyed detail view (Team mode in 0.3.0-rc.2). */
+    'conversation.input.model.pane': { kind: 'keyed'; scope: 'session'; owner: ModelPaneOwner }
   }
 }

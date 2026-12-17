@@ -17,7 +17,8 @@
  *   where its Team mode switch registers). They follow the provider's rows in the same menu; the provider heading
  *   shows only while something of the provider's rendered. With session options alone, the button is named for
  *   them, and it is left out of a phone-width composer, whose row has no room for it beside the access mode and
- *   the model name.
+ *   the model name. From 0.3.0-rc.2 an option can open a keyed detail pane. Escape or Shift+Tab there
+ *   returns to its row; older switches continue to work directly in the root menu.
  *
  * Keys: Enter or Space on the button opens; ↑/↓, Home and End move across the rows (menu items, and the switches
  * of session options); Escape closes back to the button (a row may take the first Escape to fold its own list); Tab
@@ -53,6 +54,7 @@ import type { ObservableSnapshot, SnapshotStore } from '@deepseek-ai/dsh-client-
 import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { ModelSelect } from './vendor/model/client/ModelSelect.tsx'
 import type { ModelLabelOwner, ModelSelectInjected } from './vendor/model/client/slots.ts'
+import { IconChevronLeftOutlineRegular } from './vendor/primitives/icons/index.tsx'
 import { observeComposition } from './vendor/primitives/keyboard-composition.ts'
 import { useDismissBehindModal } from './vendor/primitives/useDismissBehindModal.ts'
 import { overlayTopMargin } from './vendor/primitives/overlay-top-margin.ts'
@@ -81,14 +83,24 @@ export interface ModelParametersOwner {
   valueClassName: string
 }
 
-/** What the seat hands to rows registered in `conversation.input.model.options`; the official owner's shape. */
-export interface ModelOptionsOwner {
+/** Controls shared by a session option and its plugin-owned detail pane. */
+export interface ModelPaneOwner {
   /** The session takes no changes: rows show their values and change nothing. */
   locked: boolean
   /** Close the menu and return focus to its button, before a row opens another overlay. */
   dismiss: () => void
   /** Tell the user that a change did not go through. */
   reportFailure: (message: string) => void
+}
+
+interface ModelPane {
+  key: string
+  title: string
+}
+
+export interface ModelOptionsOwner extends ModelPaneOwner {
+  /** The key also identifies the originating row's data-model-menu-pane attribute. */
+  openPane: (pane: ModelPane) => void
 }
 
 /** Injected face of the model seat: the picker's, plus what the provider menu reads. */
@@ -109,7 +121,12 @@ export interface ModelSeatInjected extends Omit<ModelSelectInjected, 'hooks'> {
 export type ModelSeatProps = InjectFace<ModelSeatInjected> &
   Pick<PropsRuntime<'conversation.input.model'>, 'locked' | 'useProjection'> &
   PropsLocale<'modern-model'> &
-  Omit<PropsRenderSlots<'conversation.input.model.label' | 'conversation.input.model.parameters' | 'conversation.input.model.options'>, 'SessionProvider'>
+  Omit<
+    PropsRenderSlots<
+      'conversation.input.model.label' | 'conversation.input.model.parameters' | 'conversation.input.model.options' | 'conversation.input.model.pane'
+    >,
+    'SessionProvider'
+  >
 
 const GAP = 8
 const MARGIN = 12
@@ -157,6 +174,8 @@ function ModelExtras({ locked, useModelDirectory, useModelParameters, useModelOp
   const composition = useRef<ReturnType<typeof observeComposition> | null>(null)
   const itemRef = useRef<HTMLButtonElement | null>(null)
   const [open, setOpen] = useState(false)
+  const [pane, setPane] = useState<ModelPane | null>(null)
+  const previousPane = useRef<ModelPane | null>(null)
   const [place, setPlace] = useState<CSSProperties | null>(null)
   const [filled, setFilled] = useState(false)
   const [providerFilled, setProviderFilled] = useState(false)
@@ -195,6 +214,7 @@ function ModelExtras({ locked, useModelDirectory, useModelParameters, useModelOp
 
   const close = useCallback((restoreFocus = false): void => {
     setOpen(false)
+    setPane(null)
     settleUntil.current = performance.now() + SETTLE_MS
     setGeneration(value => value + 1)
     if (restoreFocus)
@@ -282,6 +302,8 @@ function ModelExtras({ locked, useModelDirectory, useModelParameters, useModelOp
       setPlace(null)
       return
     }
+    // A different detail key gets its own scroll origin; keep the root menu's position on return.
+    if (pane !== null) body.scrollTop = 0
     const put = (): void => {
       // The button can leave while the menu is open: a window narrowed to phone width hides it for session options.
       if (button.getClientRects().length === 0) {
@@ -321,7 +343,23 @@ function ModelExtras({ locked, useModelDirectory, useModelParameters, useModelOp
       window.cancelAnimationFrame(frame)
       window.removeEventListener('resize', put)
     }
-  }, [shown, close])
+  }, [shown, close, pane])
+
+  // Keep a plugin's autoFocus. Without one, or when the originating option vanished, the surface still takes keys.
+  useLayoutEffect(() => {
+    const from = previousPane.current
+    previousPane.current = pane
+    const body = bodyRef.current
+    if (!shown || body === null || from === pane) return
+    if (pane !== null) {
+      if (!body.contains(document.activeElement)) panelRef.current?.focus()
+      return
+    }
+    const row = [...body.querySelectorAll<HTMLButtonElement>('[data-model-menu-pane]:not(:disabled)')].find(
+      button => button.dataset.modelMenuPane === from?.key,
+    )
+    ;(row ?? panelRef.current)?.focus()
+  }, [pane, shown])
 
   // The keyboard goes into the menu once it is placed: to the first row after a key press, to the menu itself
   // (no focus ring) after a click.
@@ -364,9 +402,9 @@ function ModelExtras({ locked, useModelDirectory, useModelParameters, useModelOp
     [choice, locked, close, reportFailure],
   )
 
-  const optionsOwner = useMemo(
-    (): ModelOptionsOwner => ({
-      locked,
+  const paneOwner = useMemo(
+    (): ModelPaneOwner => ({
+      locked: locked || state.pending !== null,
       // Focus goes back at once, as the official menu does it: the row may open another overlay right after.
       dismiss: () => {
         close()
@@ -374,8 +412,9 @@ function ModelExtras({ locked, useModelDirectory, useModelParameters, useModelOp
       },
       reportFailure,
     }),
-    [locked, close, reportFailure],
+    [locked, state.pending, close, reportFailure],
   )
+  const optionsOwner = useMemo((): ModelOptionsOwner => ({ ...paneOwner, openPane: setPane }), [paneOwner])
 
   let rows: ReactNode = null
   if (hostsProviderRows && owner !== undefined) {
@@ -392,6 +431,16 @@ function ModelExtras({ locked, useModelDirectory, useModelParameters, useModelOp
       options = renderSlot('conversation.input.model.options', optionsOwner)
     } catch {
       options = null
+    }
+  }
+
+  let detail: ReactNode = null
+  if (pane !== null) {
+    try {
+      detail = renderSlot('conversation.input.model.pane', paneOwner, { entryKey: pane.key })
+    } catch {
+      // As with rows, an extension may have gone away. Keep the way back available.
+      detail = null
     }
   }
 
@@ -419,6 +468,11 @@ function ModelExtras({ locked, useModelDirectory, useModelParameters, useModelOp
     if (!shown || panel === null || event.defaultPrevented || !(event.target instanceof Element)) return false
     if (composition.current?.guards(event) ?? event.isComposing) return false
     const inMenu = panel.contains(event.target)
+    if (pane !== null && (event.key === 'Escape' || (event.key === 'Tab' && event.shiftKey))) {
+      event.preventDefault()
+      setPane(null)
+      return true
+    }
     if (event.key === 'Tab') {
       if (inMenu) {
         const controls = [...panel.querySelectorAll<HTMLElement>(TABBABLE)].filter(
@@ -452,7 +506,7 @@ function ModelExtras({ locked, useModelDirectory, useModelParameters, useModelOp
           ? -1
           : undefined
     if (step === undefined && (!inMenu || (event.key !== 'Home' && event.key !== 'End'))) return false
-    const items = [...panel.querySelectorAll<HTMLElement>(ITEMS)]
+    const items = [...(bodyRef.current ?? panel).querySelectorAll<HTMLElement>(pane === null ? ITEMS : 'button:not(:disabled):not([aria-disabled="true"])')]
     if (items.length === 0) return false
     event.preventDefault()
     const at = items.indexOf(document.activeElement as HTMLElement)
@@ -525,13 +579,14 @@ function ModelExtras({ locked, useModelDirectory, useModelParameters, useModelOp
             data-menu-positioned={placed}
             data-menu-side={place?.top !== undefined ? 'bottom' : 'top'}
             // Closed, it is only a holder for the rows: nothing on the page should take it for an open menu.
-            role={shown ? 'menu' : undefined}
-            aria-label={shown ? title : undefined}
+            role={shown ? (pane === null ? 'menu' : 'group') : undefined}
+            aria-label={shown ? (pane?.title ?? title) : undefined}
             aria-hidden={shown ? undefined : true}
             tabIndex={shown ? -1 : undefined}
             onKeyDown={onKeyDown}
           >
-            <div ref={bodyRef} className={clsx(css.body, 'scrollable')}>
+            {/* Keep the root rows mounted for their state and the trigger's content observer. */}
+            <div ref={pane === null ? bodyRef : null} hidden={pane !== null} className={clsx(css.body, 'scrollable')}>
               {choice !== undefined && providerShown && (
                 <div className={css.heading} aria-hidden="true">
                   {t('extras.heading', { provider: choice.provider.name })}
@@ -573,6 +628,15 @@ function ModelExtras({ locked, useModelDirectory, useModelParameters, useModelOp
                 </div>
               )}
             </div>
+            {pane !== null && (
+              <div ref={bodyRef} className={clsx(css.body, 'scrollable')}>
+                <button type="button" className={css.cell} onClick={() => setPane(null)}>
+                  <IconChevronLeftOutlineRegular size={16} aria-hidden="true" />
+                  {title}
+                </button>
+                <Rows key={pane.key}>{detail}</Rows>
+              </div>
+            )}
           </MenuSurface>,
           document.body,
         )}

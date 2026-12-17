@@ -12,6 +12,7 @@ function harness() {
   const pending: Deferred[] = []
   let calls = 0
   const ctx = {
+    get: () => undefined,
     remote: {
       $on(event: string, listener: Listener) {
         expect(event).toBe('llm/models-updated')
@@ -49,6 +50,13 @@ const names = (c: ModelCatalogDirectory) => c.store.getSnapshot().value?.groups[
 const tick = () => new Promise(resolve => setTimeout(resolve, 0))
 
 describe('model catalog follows llm/models-updated', () => {
+  test('uses the models namespace instead of the removed session method on rc.2', async () => {
+    const ctx = { get: (key: string) => (key === 'remote.models' ? { catalog: async () => catalogOf(['rc2']) } : undefined) }
+    const catalog = new ModelCatalogDirectory(ctx as never)
+    await catalog.load()
+    expect(names(catalog)).toEqual(['rc2'])
+  })
+
   test('the event alone makes the next read return the new listing', async () => {
     const h = harness()
     refreshOnModelsUpdated(h.ctx as never, h.catalog)

@@ -203,7 +203,7 @@
       "source": "packages/client/ui-chat/src/client/contract/slots.ts",
       "target": "src/vendor/chat/client/contract/slots.ts",
       "sourceSha256": "37f685abcb155b1ed98b446ce529911395fc98efd960e57a5206d21fc2b9a594",
-      "targetSha256": "7bc21fa3b783d0eb97ee598c894c1c9537c9536fe2adb622bbb0d90628a517c0",
+      "targetSha256": "4551de0bd907741a711085d8f65b39decdab6fdd9444efa8c7b6fe50022ccf54",
       "adapted": true
     },
     {
@@ -709,7 +709,7 @@
       "source": "packages/client/ui-conversation/src/client/skeleton/ConversationContent.tsx",
       "target": "src/vendor/conversation/client/skeleton/ConversationContent.tsx",
       "sourceSha256": "b9237b69ccc6f43c240e35dc8ac29a1b12e307f602c57f1052f47ef460901b31",
-      "targetSha256": "39cf1258f802b1648200c858bfbab7773806875b7b3ce49f3f5465aecb23f669",
+      "targetSha256": "81802ef8b1636a348eb5d40f4236492d44d3486dd65bf00598c2bb0a17c07b21",
       "adapted": true
     },
     {
@@ -737,7 +737,7 @@
       "source": "packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css",
       "target": "src/vendor/conversation/client/skeleton/ConversationRoot.module.css",
       "sourceSha256": "e53de4d68f1e88bb602d68bdeb8996034752c1fcbc3652ced44c0429ca9cbcc0",
-      "targetSha256": "d0790331c07d4cace658309f5d899cb990cc57da72d0c86db4b6c323a21b6d1e",
+      "targetSha256": "9de5ffe0e7ab55457e1753f65edf4da5747465393a6e7d437c0fd5a3818c03e4",
       "adapted": true
     },
     {
@@ -892,7 +892,7 @@
       "source": "packages/client/ui-intelligent-ui/src/client/locales.ts",
       "target": "src/vendor/intelligent/client/locales.ts",
       "sourceSha256": "46b05428e5dd7446004d066cdbc5cc4cd1eabade373b0b6ade4b687048317dc5",
-      "targetSha256": "321fa9efeb2cfe541fd779f524e9435b468282b148b2765abd0e67120db26209",
+      "targetSha256": "0e4a1b88b2c003f20f7c3c3996d8efb2ff3c101ea8a2bfddba9790b88526804a",
       "adapted": true
     },
     {
@@ -2556,7 +2556,7 @@
       "source": "packages/client/ui-workspace/src/client/navigation.ts",
       "target": "src/vendor/workspace/client/navigation.ts",
       "sourceSha256": "f9a65b9e80b892219faf1be20631199f9be4f2348a31251167f309e3abcb7018",
-      "targetSha256": "6207ba0d706b974aeb6e291957a383819b0fe4e8366e0bcb961794daee2383e6",
+      "targetSha256": "94521f8fad6e08b416fd45202a6080a35beac972f3ff16118b2defcc1bf9707c",
       "adapted": true
     },
     {
@@ -2724,7 +2724,7 @@
       "source": "packages/client/ui-chat/src/client/apply.ts",
       "target": "src/vendor/chat/client/apply.ts",
       "sourceSha256": "e6d951cc6b73e74febf77e3ca2829dfd43b3c2d1de83c0a41441471f78bd8505",
-      "targetSha256": "3084ea12b9598c0c13629bc12a0023996fdbd98f57f835ad33b5a0968418653e",
+      "targetSha256": "8152341b7069dcba3dcc5f0073c1fa015956d75deb6c2f8aff6368c1164926c2",
       "adapted": true,
       "adaptation": "Public chat registrations retain session/workspace ownership. Workspace file navigation resolves the final absolute target and passes it through sessionFileAddress(sessionId, absolutePath), preserving Session scope and the intended file when the default better-sidebar consumer resolves relative paths from a parent Git repository root."
     },
@@ -2767,14 +2767,14 @@
       "source": "packages/client/ui-chat/src/client/chat/ChatView.module.css",
       "target": "src/vendor/chat/client/chat/ChatView.module.css",
       "sourceSha256": "01a284c505eb6dbe7a23a2dc1397d038aaf1f3189f56850242edab6dd153f8ce",
-      "targetSha256": "8a5cc2c9383789f4decfbb745ceaa592c6108d47cc9fa5d1a5d7274f93f92229",
+      "targetSha256": "faf79b3eb04678fc81903ba309182e8cb44a1a2f256dee00e7323566d6d00fae",
       "adapted": true
     },
     {
       "source": "packages/client/ui-chat/src/client/chat/ChatView.tsx",
       "target": "src/vendor/chat/client/chat/ChatView.tsx",
       "sourceSha256": "87d8cfab43277202f623bbe2b54a1f3ea6847786d425596e806d915b4710e936",
-      "targetSha256": "60efbdf0dec77c8fff247fa93493e8c9872b78b580f99ced1b3ca33c3a982eba",
+      "targetSha256": "8b2aa68cfc34f6a11eaa015b52d19126692d804e632dcfabcb7b151a1f3d0bab",
       "adapted": true
     },
     {
@@ -3656,7 +3656,7 @@
     },
     {
       "target": "src/official-controls.ts",
-      "targetSha256": "666232003cf5bbaac79a8130f99ac4e91fcf268855d47d5ef35569dc2b8446bf",
+      "targetSha256": "34b1fa12ce5edfdd9049d80ff2dbb150d90fec3c619c39e282e8a60bb6d32441",
       "description": "Original reversible exact-class rc.4 style/DOM adapter. It observes official controlled switch state through the attributed Feel solver without replacing official handlers or services."
     },
     {
@@ -3731,7 +3731,7 @@
     },
     {
       "target": "src/vendor/intelligent/client/openui-source.ts",
-      "targetSha256": "2ab9df1ded68c9075f819c7c1109de47c6174b5f5e75d45468934ead985a0195",
+      "targetSha256": "107835de5339bf615fb2efc6d6fefd91d8748efd7b8d446c96fc5c7f2332b2b5",
       "description": "Original pure helpers for openui-lang fences: which bodies render, whether a reply holds a complete fence, the parse size bound, and the text a @ToAssistant click sends."
     },
     {
@@ -3766,7 +3766,7 @@
     },
     {
       "target": "src/host-contract.ts",
-      "targetSha256": "991662020af5573e147a9951585e6b3048ec5fa930c578321a67dbec62c4500a",
+      "targetSha256": "176495922f7eb34a40a615cd2be55e34ed1b913494709f6839f649a3c365d67d",
       "description": "Host contract differences one build bridges across releases, chosen from the published Host release: the Session image read argument (attachment id before 0.2.2, complete reference from 0.2.2), and whether a continuable subagent's parent availability is reported at all (SessionSnapshot.subagent.parentAvailable, removed in 0.2.2-rc.2, from which on the child always takes input)."
     },
     {
@@ -3959,7 +3959,7 @@
     },
     {
       "target": "src/model-owner.ts",
-      "targetSha256": "447265d6f2e73f3713f1dfd589c0a4c8eb01e4f576caa819d051e84023da736f",
+      "targetSha256": "8a81b29114635f3f572035bc2e84c37d38bc286c9532c5cf46ea4ca5c71d007d",
       "sources": [
         {
           "source": "packages/client/ui-model-selection/src/client/index.ts",
@@ -3974,7 +3974,7 @@
     },
     {
       "target": "src/official-controls.css",
-      "targetSha256": "4ae7c953b13ded54d00c087e40dd878bedeb4feeeb304c94ca4137b784d8d965",
+      "targetSha256": "03db1a1ed6ea8fa9560c412545270fd08e9b842493dd131b1d209390e4acfca6",
       "sources": [
         {
           "source": "packages/client/ui-primitives/src/Button.module.css",
@@ -4139,7 +4139,7 @@
     },
     {
       "target": "src/vendor/model/client/catalog.ts",
-      "targetSha256": "9b54d2a33d0c2b3b16663372b2faac4de10473d2cbfe6a073cf0fb77216ae114",
+      "targetSha256": "e98e678d51c1312e4c56f5a10c32f44fd97dff45d08e4cc531b141d084c04f02",
       "sources": [
         {
           "source": "packages/client/ui-model-selection/src/client/catalog.ts",
@@ -4154,7 +4154,7 @@
     },
     {
       "target": "src/vendor/model/client/directory.ts",
-      "targetSha256": "7227a5dac1fd8c44d5f5df82821888ef5c347c6bf955f5100ef1877f05af070e",
+      "targetSha256": "edf90eef1914cdf890756609aac54863cb0d57e51d634b1f1317c0468d7c7642",
       "sources": [
         {
           "source": "packages/client/ui-model-selection/src/client/directory.ts",
@@ -4169,7 +4169,7 @@
     },
     {
       "target": "src/vendor/model/client/service.ts",
-      "targetSha256": "88c68834c32fc269442df66baa7dc0fcb578c8dff1d6225130abefc39ac5e632",
+      "targetSha256": "ef059ef09dc48833e3f8b2f913b2572c0e06291cc2b42364e660c8a5ccb34d19",
       "sources": [
         {
           "source": "npm:@deepseek-ai/dsh-client-ui-model-selection@0.2.1-rc.4/lib/client.js",

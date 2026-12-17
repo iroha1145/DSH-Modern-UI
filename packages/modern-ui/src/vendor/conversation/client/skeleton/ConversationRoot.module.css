@@ -420,12 +420,23 @@
      `.list`, ui-sidebar-files FilesBody `.body`): the bar sits 2px clear of
      the column's edge instead of flush against it. */
   margin-right: 2px;
+  padding-inline-end: var(--dsh-chat-end-inset, 0px);
   overflow-y: auto;
   /* Reserved unconditionally: the composer seat rides this box's content box in
      Chat and its padding box under a view's composer overlay, so an `auto`
      gutter moves the input card sideways by the bar's width whenever the two
      differ ([decision](../../../../../../.agents/notes/archived/bug-fix/2026-08-04-composer-tab-gutter-reservation.md)). */
   scrollbar-gutter: stable;
+}
+
+/* The panel requests a reserve even in a narrow pane. Match its dock probe:
+   shift the centered transcript and composer only if the whole reserve fits. */
+.body:not(.embeddedBody) > .scrollBody:has([data-session-panel-reserve]) {
+  --spare: calc(var(--dsh-conversation-viewport-width) - var(--dsh-chat-content-width));
+  --room: calc(var(--spare) - var(--dsh-composer-side-clearance) - 16px - var(--dsh-chat-end-reserve, 0px));
+  --dsh-chat-end-inset: clamp(0px,
+    calc(2 * var(--dsh-chat-end-reserve, 0px) - var(--spare)),
+    calc(var(--room) * 10000000 + 1000px));
 }
 
 /* The bar also stops 2px short of the scroller's ends, matching its 2px edge

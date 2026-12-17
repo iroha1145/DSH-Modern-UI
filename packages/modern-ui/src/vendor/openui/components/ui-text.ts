@@ -13,6 +13,7 @@ export const UI_TEXT = {
   details: "Details",
   chart: "Chart",
   chartData: "View chart data",
+  chartNoData: "No plottable values. Check the field names and numeric data.",
   chartRangeExceeded: "The stacked total is outside the chart’s numeric range. The complete data is shown below.",
   copy: "Copy",
   copied: "Copied",

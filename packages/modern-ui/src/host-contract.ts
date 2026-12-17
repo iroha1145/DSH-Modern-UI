@@ -29,11 +29,17 @@ export function hostReleaseVersion(ctx: Context): string | undefined {
   return typeof version === 'string' ? version : undefined
 }
 
+/** Only this 0.3 prerelease is in the compatibility matrix. */
+export function isRc2Host(version: string | undefined): boolean {
+  return version !== undefined && /^0\.3\.0-rc\.2(?:\+[-\w.]+)?$/.test(version)
+}
+
 /**
  * The New Session action became a public HOC slot in 0.2.2-rc.3. Older renderers
  * may not understand the slot kind at all, so gate both declaration and dispatch.
  */
 export function hostSupportsSessionActions(version: string | undefined): boolean {
+  if (isRc2Host(version)) return true
   const match = version?.match(/^0\.2\.(\d+)(?:-rc\.(\d+))?(?:\+[-\w.]+)?$/)
   if (!match) return false
   const patch = Number(match[1])

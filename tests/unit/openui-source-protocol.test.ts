@@ -10,6 +10,24 @@ const library = createLibrary({
 })
 const parser = createParser(library.toJSONSchema(), library.root)
 
+describe('bare Unicode object keys', () => {
+  test('quotes only keys, including mixed names, nested records and keys after comments', () => {
+    const source = `rows = [{类别: "{原文: 1, 文字: 2}", // 注释: 原样
+      Fann耗时2 : 67.18, inner: { # 字段: 注释
+        温度: -1, "已引用": 3, '说明': '值, 原文: 4'}}]`
+    const prepared = prepareOpenUISource(source)
+    assert.ok(prepared !== null)
+    expect(prepared).toBe(source.replace('类别:', '"类别":').replace('Fann耗时2 :', '"Fann耗时2" :').replace('温度:', '"温度":'))
+    expect(prepareOpenUISource(prepared)).toBe(prepared)
+  })
+
+  test('leaves incomplete keys and non-object expressions alone', () => {
+    for (const code of ['rows = [{优化后', 'rows = [{k: choose ? x : y}]', 'root = Text("x", 中文: 2)', 'xs = [1, 中文: 2]']) {
+      expect(prepareOpenUISource(code)).toBe(code)
+    }
+  })
+})
+
 describe('fence DSL and Cloud transport markers', () => {
   test('preserves literal marker text with the actual lexer semantics for both quote styles', () => {
     for (const literal of [

@@ -969,6 +969,10 @@
       },
       "changes": {
         "zh": {
+          "chartNoData": {
+            "before": null,
+            "after": "没有可绘制的数值，请检查字段名和数据。"
+          },
           "chartRangeExceeded": {
             "before": null,
             "after": "堆叠总值超出了图表的数值范围。下方显示完整数据。"
@@ -999,6 +1003,10 @@
           }
         },
         "en": {
+          "chartNoData": {
+            "before": null,
+            "after": "No plottable values. Check the field names and numeric data."
+          },
           "chartRangeExceeded": {
             "before": null,
             "after": "The stacked total is outside the chart’s numeric range. The complete data is shown below."
@@ -1029,6 +1037,10 @@
           }
         },
         "ja": {
+          "chartNoData": {
+            "before": null,
+            "after": "描画できる値がありません。項目名と数値を確認してください。"
+          },
           "chartRangeExceeded": {
             "before": null,
             "after": "積み上げの合計値がグラフの数値範囲を超えています。完全なデータを以下に表示します。"
@@ -1059,6 +1071,10 @@
           }
         },
         "de": {
+          "chartNoData": {
+            "before": null,
+            "after": "Keine darstellbaren Werte. Prüfen Sie die Feldnamen und Zahlenwerte."
+          },
           "chartRangeExceeded": {
             "before": null,
             "after": "Die gestapelte Summe liegt außerhalb des Zahlenbereichs des Diagramms. Die vollständigen Daten werden unten angezeigt."
@@ -1089,6 +1105,10 @@
           }
         },
         "es": {
+          "chartNoData": {
+            "before": null,
+            "after": "No hay valores para representar. Comprueba los nombres de los campos y los datos numéricos."
+          },
           "chartRangeExceeded": {
             "before": null,
             "after": "El total apilado está fuera del rango numérico del gráfico. Los datos completos se muestran a continuación."
@@ -1119,6 +1139,10 @@
           }
         },
         "fr": {
+          "chartNoData": {
+            "before": null,
+            "after": "Aucune valeur à tracer. Vérifiez les noms des champs et les données numériques."
+          },
           "chartRangeExceeded": {
             "before": null,
             "after": "Le total empilé dépasse la plage numérique du graphique. Les données complètes sont affichées ci-dessous."
@@ -1149,6 +1173,10 @@
           }
         },
         "ru": {
+          "chartNoData": {
+            "before": null,
+            "after": "Нет значений для построения графика. Проверьте имена полей и числовые данные."
+          },
           "chartRangeExceeded": {
             "before": null,
             "after": "Сумма значений выходит за числовой диапазон диаграммы. Полные данные приведены ниже."
@@ -1179,6 +1207,10 @@
           }
         },
         "pt": {
+          "chartNoData": {
+            "before": null,
+            "after": "Não há valores para exibir. Confira os nomes dos campos e os dados numéricos."
+          },
           "chartRangeExceeded": {
             "before": null,
             "after": "O total empilhado está fora do intervalo numérico do gráfico. Os dados completos são mostrados abaixo."

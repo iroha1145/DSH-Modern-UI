@@ -9,6 +9,7 @@ import { promisify } from 'node:util'
 import { setTimeout as delay } from 'node:timers/promises'
 import { crc32, deflateSync } from 'node:zlib'
 import { providerId, firstAnswer, laterAnswer } from './fixtures/scenario.mjs'
+import { checkSessionPanel } from './session-panel.mjs'
 import { packFixture } from './pack-fixture.mjs'
 
 const execute = promisify(execFile)
@@ -106,7 +107,7 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
   // The isolated Windows rc.5 desktop also ships it. The ordinary npm path leaves it off.
   const checkImport = application
     ? process.platform === 'win32' && state.officialSource?.version === '0.2.2-rc.5'
-    : ['0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5'].includes(state.officialSource?.version)
+    : ['0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5', '0.3.0-rc.2'].includes(state.officialSource?.version)
   const hostShipsDatedModelLabel = (() => {
     try {
       createRequire(state.cli).resolve('@deepseek-ai/dsh-client-ui-deepseek-model-label-1017/package.json')
@@ -761,6 +762,12 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
       assert.equal(owner.draggable, 'true', JSON.stringify(owner))
       return { ...decoded, ...owner }
     })
+    if (state.officialSource?.version === '0.3.0-rc.2') {
+      await check('host-session-panel', async () => {
+        await send('COMPAT_PANEL')
+        await checkSessionPanel(page, () => writeFile(events + '.finish', ''), screen)
+      })
+    }
     await check('real-stream-stop-cancellation', async () => {
       await send('COMPAT_STOP')
       await page

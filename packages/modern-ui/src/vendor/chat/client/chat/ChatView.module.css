@@ -6,6 +6,25 @@
   flex: 1 1 auto;
   /* Floating controls query this frame outside the clipped transcript. */
   container-type: inline-size;
+  --modern-aside-height: calc(var(--dsh-conversation-viewport-height, 100dvh) - var(--dsh-scrollport-top-inset, 0px));
+}
+
+/* Keep the host's dock probe as wide as the scrollport, including the space
+   reserved for the panel. Only the panel itself accepts pointer events. */
+.asideSlot {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 9;
+  height: 0;
+  pointer-events: none;
+  container-type: inline-size;
+  margin-inline-end: calc(-1 * var(--dsh-chat-end-inset, 0px));
+  --dsh-conversation-viewport-height: var(--modern-aside-height);
+  --dsh-chat-aside-gutter: calc(var(--dsh-chat-end-inset, 0px) + max(0px, (100% - var(--dsh-chat-end-inset, 0px) - var(--dsh-chat-content-width, 100%)) / 2));
+}
+
+:global([data-conversation-scroll]) .asideSlot {
+  position: sticky;
 }
 
 .root {

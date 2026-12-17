@@ -4,12 +4,13 @@
 
 ## 兼容矩阵
 
-运行 `node tests/compat/chat-contract.mjs` 可以核对官方聊天接口。默认在仓库外分别安装八个官方宿主，覆盖 `0.2.1-rc.2` 至 `0.2.1-rc.4` 和 `0.2.2-rc.1` 至 `0.2.2-rc.5`，再从各自的安装目录解析聊天依赖。PR CI 对这八个版本逐一运行检查。可用 `--host <version>` 单独运行、`--root <仓库外目录>` 保存证据。报告记录实际宿主、聊天版本、平台和路径，`contract.json` 记录发布代码 SHA-256 和公开字段，消费者保留 lockfile。未知版本会明确失败。`0.2.2-rc.2` 起的聊天包经过压缩，官方投影代码取自随包发布的 source map。更早的版本按分区执行已发布的代码。
+运行 `node tests/compat/chat-contract.mjs` 可以核对官方聊天接口。默认在仓库外分别安装九个官方宿主，覆盖 `0.2.1-rc.2` 至 `0.2.1-rc.4`、`0.2.2-rc.1` 至 `0.2.2-rc.5` 和 `0.3.0-rc.2`，再从各自的安装目录解析聊天依赖。PR CI 对这九个版本逐一运行检查。可用 `--host <version>` 单独运行、`--root <仓库外目录>` 保存证据。报告记录实际宿主、聊天版本、平台和路径，`contract.json` 记录发布代码 SHA-256 和公开字段，消费者保留 lockfile。未知版本会明确失败。`0.2.2-rc.2` 起的聊天包经过压缩，官方投影代码取自随包发布的 source map。更早的版本按分区执行已发布的代码。
 
 此检查区分旧版 `compactAnswer` 与新版 `hasNonReplyProcess` 的公开字段和投影语义，并单独保留 Modern 的后续回复、工具过程、对象稳定性与原始复制内容回归。它只验证公开聊天合同和纯投影，不等同于完整宿主、浏览器或平台兼容验证；不会因此扩充 `verifiedHosts`。
 
 | 插件版本 | 官方宿主 | 状态 | 平台 | 日期 |
 | --- | --- | --- | --- | --- |
+| Unreleased | `0.3.0-rc.2` | 范围内未验证。Node 24.22.3 下用同一份本地插件包完成一行安装、浏览器加载、移除及官方界面恢复。另用隔离宿主和本地模拟模型检查消息收发、后台任务从运行到完成的输出、子智能体列表和团队模式详情。官方控件契约通过。未更改默认宿主或 `verifiedHosts`。 | Windows x64（本地） | 2026-12-16 |
 | 0.1.26 | `0.2.2-rc.5` | 范围内未验证；本机隔离消费者 11 层全部通过（含 16 项真实浏览器检查），官方控件类名核对通过；Linux x64 上的 Upstream canary（同一套 11 层加一行 npm 安装）通过。另据 PR #94 的记录，Windows x64 上的本地独立消费者 11 层、一行安装及移除恢复在 2026-12-12 通过（用的是最后一次标签调整之前的提交），最终提交的插件包另过了 16 项浏览器检查，并用官方可选导入插件核对了入口、弹窗和焦点恢复。未更改默认安装版本，暂不写进 `verifiedHosts` | macOS arm64（本地）、Linux x64（canary）、Windows x64（本地） | 2026-12-13 |
 | 0.1.26 | `0.2.2-rc.4` | 范围内未验证；本机隔离消费者 11 层全部通过（含 16 项真实浏览器检查），官方控件类名核对通过；Linux x64 上的 Upstream canary（同一套 11 层加一行 npm 安装）通过。只有 macOS arm64 本地和 Linux x64 证据，暂不写进 `verifiedHosts` | macOS arm64（本地）、Linux x64（canary） | 2026-12-13 |
 | 0.1.26 | `0.2.2-rc.3` | 范围内未验证；本机隔离消费者 11 层全部通过（含 16 项真实浏览器检查），官方控件类名核对通过；Linux x64 上的 Upstream canary（同一套 11 层加一行 npm 安装）通过。只有 macOS arm64 本地和 Linux x64 证据，暂不写进 `verifiedHosts` | macOS arm64（本地）、Linux x64（canary） | 2026-12-13 |
@@ -137,7 +138,7 @@
 
 ### 官方导入入口
 
-`0.2.2-rc.3` 至 `0.2.2-rc.5` 提供 `sidebar.session.action`。启用官方的可选导入插件后，有相应权限的用户可以在「新会话」旁打开导入窗口。文件选择、权限检查和导入过程仍由官方插件处理。旧宿主保留原来的新会话按钮，无需开启导入。
+`0.2.2-rc.3` 至 `0.2.2-rc.5` 和 `0.3.0-rc.2` 提供 `sidebar.session.action`。启用官方的可选导入插件后，有相应权限的用户可以在「新会话」旁打开导入窗口。文件选择、权限检查和导入过程仍由官方插件处理。旧宿主保留原来的新会话按钮，无需开启导入。
 
 在 `0.2.2-rc.5` 隔离实例上用 Chromium、Firefox 和 WebKit 检查了展开的侧栏、收起的侧栏和手机抽屉。按 Enter 打开官方对话框，按 Escape 关闭后焦点回到导入按钮。手机上再按一次 Escape 关闭抽屉，焦点回到导航按钮。未上传聊天归档。截图使用示例工作区和本地测试模型。
 
@@ -162,12 +163,14 @@ Windows 同时测试多个配置时请留意共享文件。官方 `0.2.2-rc.5` �
 
 [`scripts/distribution/compatibility.json`](../scripts/distribution/compatibility.json) 是版本、平台、官方 URL/SRI、私有运行时和社区组合的唯一清单。构建从它生成插件 engines/peers/compatibleHost、默认 community-lock 和预览元数据。
 
-- 插件声明宿主范围 `hostRange` = `>=0.2.1-rc.2 <0.3.0-0 || >=0.2.2-rc.1 <0.3.0-0`，写进 `engines.dsh`、`dsh.compatibleHost` 与全部 `@deepseek-ai/dsh-*` peers。安装器、canary 和 pnpm 的 peer 检查按 npm 规则判断，范围内的预发布版只限 `0.2.1-*` 和从 rc.1 起的 `0.2.2-rc.*`（第二段比较集专门放行这一条预发布线）；`0.2.2-alpha.*`、`0.2.3-*` 之类的其他预发布版不在范围内，下一条预发布线要再加一段。官方宿主加载插件时只看 `engines.dsh`，并把预发布版算进范围（`includePrerelease`），所以经 `dsh plugin add` 安装时，`0.2.2-alpha.*` 等其他 `0.2.x` 预发布宿主也会放行，`knownBroken` 拦不住；上界写成 `<0.3.0-0` 是为了让宿主同样拒绝 `0.3.0-alpha.*`。
+- 插件声明宿主范围 `hostRange` = `>=0.2.1-rc.2 <0.3.0-0 || >=0.2.2-rc.1 <0.3.0-0 || 0.3.0-rc.2`，写进 `engines.dsh`、`dsh.compatibleHost` 与全部 `@deepseek-ai/dsh-*` peers。安装器、canary 和 pnpm 按 npm 规则判断预发布版本；官方宿主检查 `engines.dsh` 时启用 `includePrerelease`，也可能放行 `0.2.2-alpha.*` 等其他 `0.2.x` 预发布版。前两段的上界 `<0.3.0-0` 不包含任何 `0.3.0` 预发布版。
+- 第三段只放行 `0.3.0-rc.2`，不包含相邻 RC 或正式版。该版本为 `unverified`，不改变默认安装版本和社区插件组合。客户端使用宿主的 `models.catalog`，旧宿主继续使用 `session.modelCatalog`；主视图请求 `conversation` 子要素，并通过 `conversation.chat.aside` 承载官方会话面板。
+- `0.3.0-rc.2` 的官方 CLI 声明 Node `^24.22.3 || >=26.13.1`。测试此版本请用 Node `24.22.3` 或同一主版本的更新补丁；默认发行包附带的 `24.22.1` 不满足该宿主要求。安装到已有 DSH 的插件使用宿主运行时。
 - `verifiedHosts`（rc.4、rc.3、rc.2）是跑过完整兼容套件、带官方 SRI 与社区组合的版本；默认新装仍为 rc.4。
 - 范围内但未验证的版本（例如未来的 `0.2.1` 正式版）可以安装：安装器打印警告，从 npm registry 元数据取官方 tgz 的完整性，只开放已验证宿主出现过的平台，不附装社区插件。
 - 安装器对 `knownBroken` 中的版本与范围外的版本（`0.3.0` 起、更早的 rc）直接拒绝。
 - rc.4 保留 Linux x64/arm64、macOS x64/arm64、Windows x64 的既有成品安装范围；rc.3、rc.2 限定 Linux x64 与 Windows x64。
-- Node 要求 major 24（`engines.node` = `>=24.0.0`，私有运行时下载 `24.22.1`）；pnpm 固定 `11.28.5`。`@deepseek-ai/cordis` / `@deepseek-ai/schemastery` / `react` peers 为 `^4.0.5` / `^3.18.5` / `^18.3.0`，记录在 `compatibility.json#platformPeers`，构建时写入包的 peerDependencies。支持旧 DSH 不等于支持旧 Node、旧浏览器或数据格式降级。
+- Node 要求 major 24（`engines.node` = `>=24.0.0`，私有运行时下载 `24.22.1`）；pnpm 固定 `11.28.5`。`@deepseek-ai/cordis` / `@deepseek-ai/schemastery` peers 为 `^4.0.5` / `^3.18.5`，`react` 与 `react-dom` 均为 `^18.3.0 || ^19.3.1`，记录在 `compatibility.json#platformPeers`，构建时写入包的 peerDependencies。支持旧 DSH 不等于支持旧 Node、旧浏览器或数据格式降级。
 - 真实浏览器核心验收使用 Chromium/Edge。官方 Desktop（Electron）内的 Web Client 检查、Windows 标题栏标记、系统主题跟随、窄视口与 bundle 移除/重装已在 Desktop 0.2.1-rc.5 / Windows x64 通过；原生文件拖出、多窗口、「Open In…」、原生目录选择器、macOS 外壳与最大化/全屏覆盖层只有人工清单，尚为 **unverified**，逐项见 [Desktop 验收记录](compatibility/desktop-0.2.1-rc.5.md)。WebKit、触屏、真实外部收费 provider、旧定制 web/search 会话继续写入均为 **unverified**。
 
 版本清单与当前源提交的 CI 报告共同界定验收。`compatibility-<host>-<platform>` 在 Linux x64 与 Windows x64 分别生成分层 JSON、日志和截图；五个平台的 `consumer-*` 产物只证明实际安装、加载自检和官方文件完整性，不能替代浏览器检查。失败或 unverified 层不能计为通过。

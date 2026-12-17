@@ -52,6 +52,8 @@ for (const version of supportedHostVersions) {
 }
 
 test('host range follows SemVer precedence and the npm prerelease rule', () => {
+  assert.equal(getHostCompatibility('0.3.0-rc.2').status, 'unverified')
+  assert.equal(satisfiesRange('0.3.0-rc.3', hostRange), false)
   for (const version of supportedHostVersions) assert.ok(satisfiesRange(version, hostRange))
   for (const version of ['0.2.1-rc.5', '0.2.1-rc.10', '0.2.1', '0.2.2', '0.2.9', '0.2.2-rc.1', '0.2.2-rc.12'])
     assert.ok(satisfiesRange(version, hostRange), version)

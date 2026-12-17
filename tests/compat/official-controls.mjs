@@ -11,7 +11,8 @@ const escapeRegex = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 function parseClass(name) {
   const web = /^_(.+)_([a-z0-9]{5})_\d+$/.exec(name)
   if (web) return { module: web[2], local: web[1] }
-  const client = /^([\w-]{6})_(.+)$/.exec(name)
+  // A numeric-leading six-character hash gets an extra CSS identifier escape prefix.
+  const client = /^(_\d[\w-]{5}|[\w-]{6})_(.+)$/.exec(name)
   assert.ok(client, `Unrecognised official class name ${name}`)
   return { module: client[1], local: client[2] }
 }
@@ -112,7 +113,7 @@ export async function runOfficialControlsChecks(backendPackage, options = {}) {
   const contract = readSelectorContract(readFileSync(options.cssPath ?? path.join(root, 'packages/modern-ui/src/official-controls.css'), 'utf8'))
   assert.deepEqual(
     { targets: contract.targets.length, names: contract.names.length },
-    { targets: 49, names: 71 },
+    { targets: 49, names: 92 },
     'Review and document every change to the private selector contract',
   )
 
@@ -132,7 +133,19 @@ export async function runOfficialControlsChecks(backendPackage, options = {}) {
   const modules = []
   const lacking = []
   const mixed = []
+  // The v0.2.2-rc.3 settings-section-plugins-page migration removed this whole section, not
+  // just its CSS. Only accept its retirement on the reviewed release, with the replacement below.
+  const pluginPage = version === '0.3.0-rc.2'
+  if (pluginPage) {
+    const owners = new Set([...packages.values()].map(metadata => metadata.name))
+    assert.ok(!owners.has('@deepseek-ai/dsh-client-ui-settings-plugins') && !owners.has('@deepseek-ai/dsh-client-ui-settings-plugin-inventory'))
+    assert.ok(!files.some(file => file.text.includes('settings.plugins.tab')), 'Legacy plugin settings slot must be retired')
+  }
   for (const group of contract.modules) {
+    if (pluginPage && group.builds.includes('pbvGtq')) {
+      assert.deepEqual(group.targets, [['pbvGtq_heading'], ['pbvGtq_presetSettingsTitle']])
+      continue
+    }
     const builds = group.builds.map(build => ({ build, classes: group.targets.map(names => inspect(names.find(name => parseClass(name).module === build))) }))
     const published = builds.find(candidate => candidate.classes.every(item => !item.missing))
     if (builds.length > 1) modules.push({ builds: group.builds, published: published?.build ?? null })
@@ -148,25 +161,44 @@ export async function runOfficialControlsChecks(backendPackage, options = {}) {
   }
   if (lacking.length) assert.fail(`${version}: official classes missing from the published CSS or runtime mappings: ${lacking.join('; ')}`)
   assert.deepEqual(mixed, [], `${version}: official classes come from packages of another version`)
+  assert.equal(classes.length, pluginPage ? 47 : 49)
 
   // Older hosts ship primitives inside the Web frontend rather than as a runtime dependency.
   // Inspect that release's actual built React calls for the selector-relevant DOM contract.
   let switches = 0
   let accountMenus = 0
+  let pageTitles = 0
+  let detailTitles = 0
+  let settingsViews = 0
+  const switchClass = classes.find(name => parseClass(name).local === 'switch')
+  assert.ok(switchClass, 'Published switch class must be present')
   for (const file of files.filter(file => file.filename.endsWith('.js'))) {
-    if (!file.text.includes('_switch_1ik0f_5') && !file.text.includes('yHnPSG_signedOutMenu')) continue
+    const manager = pluginPage && file.owner.name === '@deepseek-ai/dsh-client-ui-plugin-manager'
+    if (!manager && !file.text.includes(switchClass) && !file.text.includes('yHnPSG_signedOutMenu')) continue
     const source = ts.createSourceFile(file.filename, file.text, ts.ScriptTarget.Latest, true)
-    const properties = node => new Map(node.properties.filter(ts.isPropertyAssignment).map(property => [property.name.text, property.initializer]))
+    // Client bundles use template literals for JSX tags and shorthand props such as `disabled`.
+    const properties = node =>
+      new Map(
+        node.properties
+          .filter(property => ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property))
+          .map(property => [property.name.text, property.initializer ?? property.name]),
+      )
     function visit(node) {
       if (
         ts.isCallExpression(node) &&
         node.arguments.length >= 2 &&
-        ts.isStringLiteral(node.arguments[0]) &&
-        node.arguments[0].text === 'button' &&
+        ts.isStringLiteralLike(node.arguments[0]) &&
         ts.isObjectLiteralExpression(node.arguments[1])
       ) {
+        const tag = node.arguments[0].text
         const props = properties(node.arguments[1])
-        if (props.get('role')?.text === 'switch') {
+        if (manager) {
+          const className = props.get('className')?.getText(source)
+          if (tag === 'h1' && /\.pageTitle$/.test(className) && props.get('data-plugin-header-part')?.text === 'title') pageTitles++
+          if (tag === 'h3' && /\.detailTitle$/.test(className)) detailTitles++
+          if (tag === 'settings.section.view' && props.has('id') && props.has('close')) settingsViews++
+        }
+        if (tag === 'button' && props.get('role')?.text === 'switch') {
           assert.ok(props.has('aria-checked') && props.has('aria-label') && props.has('disabled'), 'Switch state and naming attributes')
           assert.ok(/\.switch\b/.test(props.get('className')?.getText(source)), 'Switch class is applied to button')
           const child = props.get('children')
@@ -183,8 +215,12 @@ export async function runOfficialControlsChecks(backendPackage, options = {}) {
   }
   assert.ok(switches > 0, 'Published button switch structure must be present')
   assert.ok(accountMenus > 0, 'Published account Menu must apply signedOutMenu to its list')
+  if (pluginPage) {
+    assert.ok(pageTitles && detailTitles, 'Plugin manager must render the page and detail headings')
+    assert.ok(settingsViews >= 2, 'Plugin row and bundle details must render settings.section.view with id and close')
+  }
   const published = files.map(file => file.text).join('\n')
   assert.ok(/signedOutMenu\[role=menu\]/.test(published))
   assert.ok(/signedOutMenu \[role=menuitem\]/.test(published))
-  return { version, classes: classes.sort(), modules, structures: { switches, accountMenus } }
+  return { version, classes: classes.sort(), modules, structures: { switches, accountMenus, ...(pluginPage && { pageTitles, detailTitles, settingsViews }) } }
 }

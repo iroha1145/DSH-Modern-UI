@@ -1,4 +1,4 @@
-import { defineComponent } from "@openuidev/react-lang";
+import { defineComponent, useIsStreaming } from "@openuidev/react-lang";
 import { useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { useUiLocale, useUiText } from "./ui-text";
 import { z } from "zod/v4";
@@ -382,9 +382,10 @@ function dataFormat(locale: string, kind?: string, currency?: string): (value: n
 export const Chart = defineComponent({
   name: "Chart",
   props: chartProps,
-  description: 'summary explains the comparison or trend. All data is also available in an expandable table. Rows of data; x is the category key (a number key for scatter), series the value keys (default: every number key). percent values are like 45; currency is a code like "EUR". min and max fix the value axis: when a Slider or Input changes the data, pass the range its values can reach so the bars or line keep their scale.',
+  description: 'summary explains the comparison or trend. All data is also available in an expandable table. Rows of data; x is the category key (a number key for scatter), series the value keys (default: every number key). Double-quote non-ASCII object keys, e.g. {"类别":"A","耗时":12}, and match x and series to the exact keys. percent values are like 45; currency is a code like "EUR". min and max fix the value axis: when a Slider or Input changes the data, pass the range its values can reach so the bars or line keep their scale.',
   component: function ChartView({ props }) {
     const [ref, width] = useWidth();
+    const streaming = useIsStreaming();
     const locale = useUiLocale();
     const text = useUiText();
     const spec = toSpec(props, locale, text.chart);
@@ -392,19 +393,26 @@ export const Chart = defineComponent({
     const yData = dataFormat(locale, props.format, props.currency);
     const pie = spec?.type === "pie" || spec?.type === "donut";
     const pointName = spec?.type === "scatter" ? pointNameKey(spec) : undefined;
+    const series = (pie ? spec?.series.slice(0, 1) : spec?.series) ?? [];
+    const empty = !spec || !spec.rows.some(row =>
+      (spec.type !== "scatter" || cell(row[spec.x]) !== null) && series.some(key => cell(row[key]) !== null),
+    );
     return (
       <figure className="iui-chart" ref={ref}>
-        {spec && !spec.drawable ? <p role="status">{text.chartRangeExceeded}</p> : spec && width > 0 ? pie ? <Pie spec={spec} width={width} /> : spec.type === "scatter" ? <Scatter spec={spec} width={width} /> : <Cartesian spec={spec} width={width} /> : <div style={{ height: spec?.height ?? 240 }} />}
-        {spec && !pie && <Legend series={spec.series} />}
+        {empty && !streaming ? <p role="status">{text.chartNoData}</p>
+          : spec && !spec.drawable ? <p role="status">{text.chartRangeExceeded}</p>
+          : spec && !empty && width > 0 ? pie ? <Pie spec={spec} width={width} /> : spec.type === "scatter" ? <Scatter spec={spec} width={width} /> : <Cartesian spec={spec} width={width} />
+          : <div style={{ height: spec?.height ?? 240 }} />}
+        {spec && !empty && !pie && <Legend series={spec.series} />}
         {props.summary && <figcaption>{props.summary}</figcaption>}
         {spec && <details open={!spec.drawable || undefined}>
           <summary>{text.chartData}</summary>
           <div className="iui-table-scroll"><table className="iui-table">
             <caption>{props.summary || spec.name}</caption>
-            <thead><tr>{pointName && <th scope="col">{pointName}</th>}<th scope="col">{spec.x}</th>{(pie ? spec.series.slice(0, 1) : spec.series).map(s => <th key={s} scope="col">{s}</th>)}</tr></thead>
+            <thead><tr>{pointName && <th scope="col">{pointName}</th>}<th scope="col">{spec.x}</th>{series.map(s => <th key={s} scope="col">{s}</th>)}</tr></thead>
             <tbody>{spec.rows.map((row, i) => <tr key={i}>
               {pointName ? <><th scope="row">{label(row, pointName)}</th><td>{cell(row[spec.x]) === null ? NO_DATA : xData(num(row[spec.x]))}</td></> : <th scope="row">{spec.type === "scatter" ? (cell(row[spec.x]) === null ? NO_DATA : xData(num(row[spec.x]))) : label(row, spec.x)}</th>}
-              {(pie ? spec.series.slice(0, 1) : spec.series).map(s => <td key={s}>{cell(row[s]) === null ? NO_DATA : yData(pie ? Math.max(0, num(row[s])) : num(row[s]))}</td>)}
+              {series.map(s => <td key={s}>{cell(row[s]) === null ? NO_DATA : yData(pie ? Math.max(0, num(row[s])) : num(row[s]))}</td>)}
             </tr>)}</tbody>
           </table></div>
         </details>}

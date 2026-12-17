@@ -54,8 +54,7 @@ export class ModelCatalogDirectory {
   private inflight: Promise<ModelCatalog> | undefined
 
   /**
-   * @param ctx - the providing plugin's context, whose `remote.session`
-   * namespace carries the Host-generation catalog.
+   * @param ctx - the providing plugin's context for this Host generation.
    */
   constructor(private readonly ctx: ClientContext) {}
 
@@ -72,7 +71,11 @@ export class ModelCatalogDirectory {
       draft.status = 'loading'
       draft.error = null
     })
-    const operation = this.ctx.remote.session.modelCatalog().then((response) => {
+    // Since 0.2.3-alpha.3 the settings controller owns the catalog. The build
+    // still targets the oldest supported controller types.
+    const models = this.ctx.get('remote.models') as { catalog: ClientContext['remote']['session']['modelCatalog'] } | undefined
+    const request = models ? models.catalog() : this.ctx.remote.session.modelCatalog()
+    const operation = request.then((response) => {
       if (!response.ok) {
         throw new Error(`${response.error.code}: ${response.error.message}`)
       }

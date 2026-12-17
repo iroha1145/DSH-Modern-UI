@@ -4,6 +4,9 @@ import type {} from '@deepseek-ai/dsh-client-product-analytics/client'
 import { Service } from '@deepseek-ai/cordis'
 import type { Context } from '@deepseek-ai/cordis'
 import type { SessionBinding } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { ModelSelection } from '@deepseek-ai/dsh-api-session-controller/types'
+import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
+import { hostReleaseVersion, isRc2Host } from '../../../host-contract.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { WeakMapWithValues } from '@deepseek-ai/dsh-util-values'
 import { ModelCatalogDirectory, refreshOnModelsUpdated } from './catalog.ts'
@@ -11,6 +14,24 @@ import { ModelDirectory } from './directory.ts'
 
 interface LiveState {
   readonly directories: WeakMapWithValues<SessionBinding, ModelDirectory>
+}
+
+/** Subagent RPC proxies exist on older hosts too; the selection method does not. */
+export function modelRoute(ctx: Context, sessionId: SessionId) {
+  const address = ctx.sessions.subagentAddress(sessionId)
+  if (address === undefined) return {
+    kind: 'session' as const,
+    select: (selection: ModelSelection) => ctx.remote.session.selectModel({ sessionId, ...selection }),
+  }
+  if (address.mode !== 'continuable' || !isRc2Host(hostReleaseVersion(ctx))) return undefined
+  const children = ctx.get('remote.subagents') as {
+    selectModelByUser(request: ModelSelection & { childSessionId: SessionId }): Promise<RemoteResult<unknown>>
+  } | undefined
+  if (children === undefined) return undefined
+  return {
+    kind: 'child' as const,
+    select: (selection: ModelSelection) => children.selectModelByUser({ childSessionId: sessionId, ...selection }),
+  }
 }
 
 /** The explicitly selected model owner's `modelDirectories` service. */
@@ -46,9 +67,8 @@ export class ModelDirectoryResolver extends Service {
     const existing = live.directories.get(binding)
     if (existing !== undefined) return existing
     const directory = new ModelDirectory(
-      this.ctx.remote.session,
+      () => modelRoute(this.ctx, sessionId),
       sessionId,
-      () => sessions.subagentAddress(sessionId) === undefined,
       this.catalog,
       binding.session.projections.faceOf('modelSelection'),
       () => binding.session.getSnapshot().blank,
