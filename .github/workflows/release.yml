@@ -129,14 +129,9 @@ jobs:
       - run: node node_modules/playwright-core/cli.js install --with-deps chromium
       # npm may serve a version only minutes after `npm publish` returns; 0.1.27 took seven.
       - name: Wait for the registry to serve the published version
+        timeout-minutes: 20
         run: |
-          spec="@iroha1145/dsh-modern-ui@${{ needs.build.outputs.version }}"
-          deadline=$((SECONDS + 1200))
-          until npm view "$spec" version; do
-            if [ "$SECONDS" -ge "$deadline" ]; then
-              echo "::error::npm does not serve $spec after 20 minutes. Rerun this job once 'npm view $spec version' answers."
-              exit 1
-            fi
+          until npm view "@iroha1145/dsh-modern-ui@${{ needs.build.outputs.version }}" version; do
             sleep 15
           done
       - name: Install from npm with the official CLI and check both UIs in a browser

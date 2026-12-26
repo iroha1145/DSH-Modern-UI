@@ -631,12 +631,10 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
     await check('model-selection-reasoning-and-public-label', async () => {
       const picker = page.getByRole('button', { name: /compat-balanced/ })
       await picker.click()
-      const fast = page.getByRole('option', { name: /compat-fast/ })
-      await fast.click()
-      // The button names the new model as soon as the session reports it; the menu closes only when the selection
-      // request returns. A click in between closes the menu instead of reopening it.
-      await fast.waitFor({ state: 'hidden' })
-      await page.getByRole('button', { name: /compat-fast/ }).click()
+      await page.getByRole('option', { name: /compat-fast/ }).click()
+      // The button names the new model as soon as the session reports it, but the menu closes itself only after the
+      // selection request succeeds. A click in between would close the menu instead of reopening it.
+      await page.getByRole('button', { name: /compat-fast/, expanded: false }).click()
       await page.getByRole('radio', { name: /^(高|High)$/ }).click()
       await page.getByRole('radio', { name: /^(高|High)$/, checked: true }).waitFor()
       await page.keyboard.press('Escape')
