@@ -632,8 +632,11 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
       const picker = page.getByRole('button', { name: /compat-balanced/ })
       await picker.click()
       await page.getByRole('option', { name: /compat-fast/ }).click()
-      await page.getByRole('button', { name: /compat-fast/ }).click()
+      // The button names the new model as soon as the session reports it, but the menu closes itself only after the
+      // selection request succeeds. A click in between would close the menu instead of reopening it.
+      await page.getByRole('button', { name: /compat-fast/, expanded: false }).click()
       await page.getByRole('radio', { name: /^(高|High)$/ }).click()
+      await page.getByRole('radio', { name: /^(高|High)$/, checked: true }).waitFor()
       await page.keyboard.press('Escape')
       await page.locator('[data-compat-toggle-label]').click()
       await page.locator('[data-compat-model-label]').waitFor()
