@@ -105,7 +105,7 @@ jobs:
   npm-install:
     needs: [build, publish]
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -127,13 +127,18 @@ jobs:
               https://security.ubuntu.com/ubuntu/ 3 | sudo tee /etc/apt/apt-mirrors.txt
           fi
       - run: node node_modules/playwright-core/cli.js install --with-deps chromium
+      # npm may serve a version only minutes after `npm publish` returns; 0.1.27 took seven.
       - name: Wait for the registry to serve the published version
         run: |
-          for attempt in $(seq 1 30); do
-            npm view "@iroha1145/dsh-modern-ui@${{ needs.build.outputs.version }}" version && exit 0
-            sleep 10
+          spec="@iroha1145/dsh-modern-ui@${{ needs.build.outputs.version }}"
+          deadline=$((SECONDS + 1200))
+          until npm view "$spec" version; do
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::npm does not serve $spec after 20 minutes. Rerun this job once 'npm view $spec version' answers."
+              exit 1
+            fi
+            sleep 15
           done
-          exit 1
       - name: Install from npm with the official CLI and check both UIs in a browser
         run: |
           export MODERN_UI_BROWSER=$(node -p "require('playwright-core').chromium.executablePath()")
