@@ -25,6 +25,12 @@ import type { ConversationSnapshot } from './snapshot.ts'
 import type { ViewTab } from './views.ts'
 import type { UserTextDocumentInput, UserTextEvaluator, UserTextId } from './user-text.ts'
 
+declare module '@deepseek-ai/dsh-client-ui-slots' {
+  interface SlotMap {
+    'conversation.input.placeholder': { kind: 'chain'; scope: 'session'; inline: true; owner: { readonly sessionId: SessionId } }
+  }
+}
+
 /** Browser-owned draft attachment that has not crossed the durable Host boundary. */
 export type ComposerAttachment = ComposerImageAttachment | ComposerFileAttachment
 
@@ -334,6 +340,7 @@ export interface ComposerBarOwnerProps {
 
 /** Package-private operations injected into the resident composer bar. */
 export interface ComposerBarInjected {
+  inputPlaceholder: boolean
   keyboard: ComposerKeyboard | undefined
   /** Resolve original bytes retained by this activation's image drag. Ordinary file drops remain attachment-owned. */
   readFileDrag?: (transfer: DataTransfer) => File | undefined
@@ -383,7 +390,7 @@ export interface InputActivityOwnerProps extends InputControlOwnerProps {
 export type ComposerBarProps =
   PropsRuntime<'conversation.composer.bar'>
   & PropsRenderSlots<
-    | 'conversation.input.attachments' | 'conversation.input.overlay'
+    | 'conversation.input.attachments' | 'conversation.input.overlay' | 'conversation.input.placeholder'
     | 'conversation.input.permission'
     | 'conversation.input.left' | 'conversation.input.plan'
     | 'conversation.input.right' | 'conversation.input.model' | 'conversation.input.activity'
@@ -433,6 +440,7 @@ export interface ConversationWidthControlsInputProps {
 
 /** Full props of the reusable Conversation Factory definition. */
 export type ConversationContentProps = Omit<FactoryComponentPropsOf<'conversation.content'>, 't'> & PropsLocale<'modern-conversation'>
+  & { heroFrame: boolean }
 
 /** Shared target-neutral Conversation store handle. */
 export type ConversationStore = ReturnType<typeof createConversationStore>

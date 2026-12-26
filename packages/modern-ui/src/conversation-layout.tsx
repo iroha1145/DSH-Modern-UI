@@ -176,6 +176,14 @@ export function ConversationLayoutSettings() {
   )
 }
 
+/** A home frame can wrap the scrollport or contain a separate embedded conversation. */
+function conversationScroll(container: HTMLElement): HTMLElement | null {
+  for (const scroll of container.querySelectorAll<HTMLElement>('[data-conversation-scroll]')) {
+    if (scroll.closest('[data-conversation-content]') === container) return scroll
+  }
+  return null
+}
+
 /** A component in the public conversation Factory's widthControls slot; no Host mutation is involved. */
 export function ConversationWidthControls({ container, phase }: ConversationWidthControlsInputProps) {
   const current = usePreference()
@@ -190,12 +198,14 @@ export function ConversationWidthControls({ container, phase }: ConversationWidt
 
   useLayoutEffect(() => {
     if (container === null) return
-    const scroll = container.querySelector<HTMLElement>(':scope > [data-conversation-scroll]') ?? container
+    const scroll = conversationScroll(container) ?? container
     const measure = () => {
       // Match ChatView's padding: composer clearance + 16px on each edge. Measure the pane, not the window.
       const clearance = Number.parseFloat(getComputedStyle(container).getPropertyValue('--dsh-composer-side-clearance')) || 0
       const available = Math.max(0, scroll.clientWidth - 2 * (clearance + 16))
-      const offset = scroll.getBoundingClientRect().left - container.getBoundingClientRect().left + scroll.clientWidth / 2 - container.clientWidth / 2
+      // The Session panel can reserve part of the scrollport without changing clientWidth.
+      const inset = Number.parseFloat(getComputedStyle(scroll).paddingInlineEnd) || 0
+      const offset = scroll.getBoundingClientRect().left - container.getBoundingClientRect().left + (scroll.clientWidth - inset - container.clientWidth) / 2
       // Same breakpoint as ConversationRoot's phone rule, which gives the input card the full width.
       const phone = window.matchMedia('(max-width: 640px)').matches
       setGeometry(previous =>
@@ -212,11 +222,11 @@ export function ConversationWidthControls({ container, phase }: ConversationWidt
     }
   }, [container])
 
-  // The composer seat publishes its height on the scroll box, a sibling of these controls. Mirror it onto the
+  // The composer seat publishes its height on the scroll box. Mirror it onto the
   // shared parent so the temporary bar and guides stay above a composer taller than the stylesheet fallback.
   useLayoutEffect(() => {
     if (container === null) return
-    const scroll = container.querySelector<HTMLElement>(':scope > [data-conversation-scroll]')
+    const scroll = conversationScroll(container)
     if (scroll === null) return
     const previous = container.style.getPropertyValue('--dsh-composer-height')
     const copy = () => {
@@ -402,8 +412,9 @@ export function ConversationWidthControls({ container, phase }: ConversationWidt
           }}
           onWheel={event => {
             if (event.ctrlKey || event.deltaY === 0) return
-            const scroll = container?.querySelector<HTMLElement>(':scope > [data-conversation-scroll]')
-            if (scroll === null || scroll === undefined) return
+            if (container === null) return
+            const scroll = conversationScroll(container)
+            if (scroll === null) return
             const unit = event.deltaMode === 1 ? Number.parseFloat(getComputedStyle(scroll).lineHeight) || 16 : event.deltaMode === 2 ? scroll.clientHeight : 1
             scroll.scrollBy({ top: event.deltaY * unit })
           }}

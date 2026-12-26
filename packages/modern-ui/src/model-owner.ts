@@ -9,7 +9,7 @@ import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-c
 import { IconDataOutlineRegular } from '@iroha1145/dsh-modern-ui/primitives'
 import { ModelSeat } from './model-extras.tsx'
 import { createCodexSpeed } from './model-extras-codex.ts'
-import { ModelDirectoryResolver } from './vendor/model/client/service.ts'
+import { ModelDirectoryResolver, modelRoute } from './vendor/model/client/service.ts'
 import { orderModelProviders } from './vendor/model/client/provider-order.ts'
 import { MODEL_PICKER_NAMESPACE, type ModelPickerSettings } from './vendor/model/model-settings.ts'
 import type {} from './contracts.ts'
@@ -82,7 +82,6 @@ export function apply(ctx: ClientContext): void {
   ctx.inject(['commandUi', 'modelDirectories'], (scope: ClientContext) => {
     const command = scope.get('commandUi') as CommandUiContract
     const models = scope.modelDirectories
-    const sessions = scope.sessions
     scope.effect(
       () =>
         command.register({
@@ -90,7 +89,7 @@ export function apply(ctx: ClientContext): void {
           label: () => t('command.label'),
           description: () => t('command.description'),
           icon: IconDataOutlineRegular,
-          available: session => sessions.subagentAddress(session.sessionId) === undefined,
+          available: session => modelRoute(scope, session.sessionId) !== undefined,
           ui: {
             kind: 'popupSelect',
             searchMode: 'fuzzy-label',
@@ -100,13 +99,13 @@ export function apply(ctx: ClientContext): void {
               noResults: t('search.empty'),
             }),
             options: async session => {
-              if (sessions.subagentAddress(session.sessionId) !== undefined) {
+              if (modelRoute(scope, session.sessionId) === undefined) {
                 throw new Error('model selection is unavailable for addressed subagent sessions')
               }
               return optionsOf(await models.directoryFor(session.sessionId).load(), t)
             },
             onSelect: async (option, session) => {
-              if (sessions.subagentAddress(session.sessionId) !== undefined) {
+              if (modelRoute(scope, session.sessionId) === undefined) {
                 throw new Error('model selection is unavailable for addressed subagent sessions')
               }
               const directory = models.directoryFor(session.sessionId)
@@ -168,10 +167,12 @@ export function apply(ctx: ClientContext): void {
             // Official 0.2.2-rc.2 declares this list on its own model menu (the Team mode switch registers there).
             // With that menu disabled nobody would declare it, and a registration would wait for ever.
             [MODEL_OPTIONS]: { kind: 'list', scope: 'session' },
+            // Newer session options drill into a detail pane keyed by the contributing plugin.
+            'conversation.input.model.pane': { kind: 'keyed', scope: 'session' },
           },
           inject: sessionId => {
             const directory = models.directoryFor(sessionId)
-            const available = scope.sessions.subagentAddress(sessionId) === undefined
+            const available = modelRoute(scope, sessionId) !== undefined
             return {
               available,
               hooks: { modelDirectory: directory.store, modelPicker: picker, modelParameters, modelOptions, codexSpeed: codex.store },

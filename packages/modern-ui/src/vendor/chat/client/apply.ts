@@ -33,6 +33,7 @@ import { EMPTY_CHAT_SNAPSHOT } from './contract/snapshot.ts'
 import { ApprovalCommand } from './chat/ApprovalCommand.tsx'
 import { ChatView } from './chat/ChatView.tsx'
 import { ChatFlow } from './chat/ChatFlow.tsx'
+import { registerMarkdownFences } from './chat/MessageCode.tsx'
 import { registerChatNodeRenderers } from './chat/register-node-renderers.ts'
 import { UserContent } from './chat/UserContent.tsx'
 import { ActivityPill, UsagePill } from './chat/StatsPills.tsx'
@@ -181,6 +182,7 @@ export function apply(ctx: Context): void {
     }
   }
   registerChatNodeRenderers(ctx, performanceUsage, presentation, { openExternalLink })
+  const markdownFences = registerMarkdownFences(ctx)
   ctx.slots.registerFactory({
     name: 'conversation.chat.user.content', scope: 'session', locale: NS as unknown as 'chat',
     children: { 'conversation.chat.user.images': { kind: 'single', scope: 'session' } },
@@ -249,6 +251,8 @@ export function apply(ctx: Context): void {
       locale: NS,
       children: {
         'conversation.chat.flow': { kind: 'single', scope: 'session', inject: CHAT_FLOW_INJECT },
+        'conversation.chat.aside': { kind: 'single', scope: 'session' },
+        ...(markdownFences ? { 'conversation.chat.markdown.fence': { kind: 'hoc', scope: 'session' } as const } : {}),
         'conversation.chat.text-interaction': { kind: 'keyed', scope: 'session' },
       },
       store: chatStore,
@@ -259,6 +263,7 @@ export function apply(ctx: Context): void {
         const chat = chatSource(binding)
         return {
           ...nodeSources(binding),
+          markdownFences,
           fileDrag: ctx.get('fileDrag')?.actions,
           hooks: { presentation, interactionIds: ctx.uiConversation.interactions },
           dispatchInteraction: gesture => ctx.uiConversation.interactions.dispatch(sessionId, gesture),

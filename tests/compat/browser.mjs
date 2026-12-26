@@ -9,6 +9,7 @@ import { promisify } from 'node:util'
 import { setTimeout as delay } from 'node:timers/promises'
 import { crc32, deflateSync } from 'node:zlib'
 import { providerId, firstAnswer, laterAnswer } from './fixtures/scenario.mjs'
+import { checkSessionPanel } from './session-panel.mjs'
 import { packFixture } from './pack-fixture.mjs'
 
 const execute = promisify(execFile)
@@ -17,6 +18,68 @@ const tooling = createRequire(
   process.env.COMPAT_TEST_DRIVER ? path.join(path.resolve(process.env.COMPAT_TEST_DRIVER), 'package.json') : path.resolve(here, '../../package.json'),
 )
 export const browserFixtureName = 'modern-compat-browser-fixture'
+
+/** Verify actual content, the session binding and dismissal, not just four registered names. */
+export async function checkConversationExtensions(page) {
+  const { sessionId } = JSON.parse(await page.locator('[data-compat-session-report]').textContent())
+  await page.locator('[data-compat-home="false"]').waitFor({ state: 'attached' })
+  const prompt = page.locator('[data-compat-prompt]')
+  await prompt.waitFor()
+  assert.equal(await prompt.getAttribute('data-compat-prompt'), sessionId)
+  await page.getByRole('textbox', { name: 'Compatibility prompt' }).waitFor()
+  const fence = page.locator('[data-compat-code="text"][data-streaming="false"]').first()
+  assert.equal(await fence.getAttribute('data-meta'), 'test=probe')
+  assert.equal(await fence.textContent(), 'first line  \nsecond line')
+  const row = page.locator(`[data-row-key="session:${sessionId}"]`)
+  await row.hover()
+  await row.getByRole('button', { name: /^会话.+的操作$|^Session actions for / }).click()
+  // Exercise the real menu and keyed notice without writing to the developer's clipboard.
+  await page.evaluate(() => {
+    const clipboard = navigator.clipboard
+    const original = Object.getOwnPropertyDescriptor(clipboard, 'writeText')
+    Object.defineProperty(clipboard, 'writeText', { configurable: true, value: async () => {} })
+    window.restoreCompatClipboard = () => {
+      if (original) Object.defineProperty(clipboard, 'writeText', original)
+      else Reflect.deleteProperty(clipboard, 'writeText')
+      Reflect.deleteProperty(window, 'restoreCompatClipboard')
+    }
+  })
+  try {
+    await page.getByRole('menuitem', { name: /^(复制|Copy) Session ID$/ }).click()
+    const toast = page.getByText(/^Compatibility notice: sessionIdCopied #\d+/)
+    await toast.waitFor()
+    await page.getByRole('button', { name: 'Dismiss compatibility notice' }).click()
+    await toast.waitFor({ state: 'detached' })
+  } finally {
+    await page.evaluate(() => window.restoreCompatClipboard())
+  }
+}
+
+/** Exercise the public seats with an independent plugin, without requiring a particular rewind provider. */
+export async function checkUserAndPanelExtensions(page) {
+  const { sessionId } = JSON.parse(await page.locator('[data-compat-session-report]').textContent())
+  const action = page.locator('[data-compat-user-action]').first()
+  assert.equal(await action.getAttribute('data-compat-user-action'), sessionId)
+  await page.locator('[data-compat-user-before]').first().waitFor({ state: 'attached' })
+  const trailing = page.locator('nav [data-compat-panel-trailing]')
+  await trailing.waitFor({ state: 'attached' })
+  const nav = page.locator('nav')
+  const more = nav.getByRole('button', { name: /^(更多|More)$/ })
+  const unpin = nav.getByRole('button', { name: /取消固定.*自动化任务|Unpin Automation tasks/i })
+  await unpin.press('Enter')
+  await trailing.waitFor({ state: 'detached' })
+  assert.ok(await more.evaluate(element => element === document.activeElement))
+  await more.click()
+  await page
+    .getByRole('menuitem', { name: /^(自动化任务|Automation tasks)$/ })
+    .locator('svg')
+    .first()
+    .waitFor()
+  const pin = page.getByRole('menuitem', { name: /将.*自动化任务.*固定|^Pin Automation tasks to sidebar$/i })
+  await pin.click()
+  await trailing.waitFor({ state: 'attached' })
+  await unpin.waitFor()
+}
 
 /** Answer text can precede turn/end; wait for the disclosure belonging to this prompt. */
 export async function completedTurnProcess(page, prompt) {
@@ -106,7 +169,7 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
   // The isolated Windows rc.5 desktop also ships it. The ordinary npm path leaves it off.
   const checkImport = application
     ? process.platform === 'win32' && state.officialSource?.version === '0.2.2-rc.5'
-    : ['0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5'].includes(state.officialSource?.version)
+    : ['0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5', '0.3.0-rc.2'].includes(state.officialSource?.version)
   const hostShipsDatedModelLabel = (() => {
     try {
       createRequire(state.cli).resolve('@deepseek-ai/dsh-client-ui-deepseek-model-label-1017/package.json')
@@ -528,13 +591,28 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
     })
     if (checkImport) {
       await check('official-import-session-action', async () => {
-        const trigger = page.getByRole('button', { name: /^(导入 DeepSeek 会话|Import DeepSeek chats)$/ })
+        // 0.3.0-rc.2 moved the official entry from beside "New session" to General settings > Data.
+        const inSettings = state.officialSource?.version === '0.3.0-rc.2'
+        const sidebarTrigger = page.getByRole('button', { name: /^(导入 DeepSeek 会话|Import DeepSeek chats)$/ })
+        if (inSettings) {
+          assert.equal(await sidebarTrigger.count(), 0)
+          await settings()
+          await page.getByRole('button', { name: /^(通用设置|General)$/ }).click()
+        }
+        const trigger = inSettings ? page.getByRole('dialog').getByRole('button', { name: /^(导入|Import)$/ }) : sidebarTrigger
         await trigger.press('Enter')
-        const dialog = page.getByRole('dialog').filter({ hasText: 'ZIP' })
+        // The settings row mentions ZIP too, so there the dialog is told apart by its title.
+        const dialog = inSettings
+          ? page.getByRole('dialog', { name: /^(导入 DeepSeek 会话|Import DeepSeek chats)$/ })
+          : page.getByRole('dialog').filter({ hasText: 'ZIP' })
         await dialog.waitFor()
         await page.keyboard.press('Escape')
         await dialog.waitFor({ state: 'hidden' })
         assert.ok(await trigger.evaluate(element => element === document.activeElement), 'Import trigger must regain focus')
+        if (inSettings) {
+          await page.keyboard.press('Escape')
+          await page.getByRole('dialog').waitFor({ state: 'hidden' })
+        }
       })
     }
     await check('model-selection-reasoning-and-public-label', async () => {
@@ -560,6 +638,7 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
       return { datedOfficialLabel: hostShipsDatedModelLabel, entries: runtime.slots['conversation.input.model.label'] }
     })
     await check('official-plan-action', async () => {
+      if (state.officialSource?.version === '0.3.0-rc.2') await page.locator('[data-compat-home="true"]').waitFor({ state: 'attached' })
       await send('/plan on')
       const chip = page.getByRole('button', { name: /计划模式已开启|Plan mode on/ })
       await chip.waitFor()
@@ -570,6 +649,7 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
       await send('COMPAT_FLOW')
       await page.getByText('COMPAT_LATER_ANSWER', { exact: true }).waitFor({ timeout: 30000 })
       const process = await completedTurnProcess(page, 'COMPAT_FLOW')
+      if (state.officialSource?.version === '0.3.0-rc.2') await checkUserAndPanelExtensions(page)
       await page.waitForTimeout(800)
       // A just-closed Turn can still settle (more slowly inside Desktop) and fold again; expand until it stays open.
       for (let at = 0; at < 10 && (await process.getAttribute('aria-expanded')) !== 'true'; at++) {
@@ -592,6 +672,7 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
       if ((await process.getAttribute('aria-expanded')) === 'true') await process.click()
       await page.getByText('COMPAT_FIRST_ANSWER', { exact: true }).waitFor({ state: 'visible' })
       await page.getByText('COMPAT_LATER_ANSWER', { exact: true }).waitFor({ state: 'visible' })
+      if (state.officialSource?.version === '0.3.0-rc.2') await checkConversationExtensions(page)
       await page.locator('[data-compat-specific-tool="result"]').waitFor({ state: 'hidden' })
       await page.getByText('COMPAT_TOOL_PROGRESS', { exact: true }).waitFor({ state: 'hidden' })
       assert.equal(await page.locator('[data-compat-specific-tool="result"]').isVisible(), false)
@@ -761,6 +842,12 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
       assert.equal(owner.draggable, 'true', JSON.stringify(owner))
       return { ...decoded, ...owner }
     })
+    if (state.officialSource?.version === '0.3.0-rc.2') {
+      await check('host-session-panel', async () => {
+        await send('COMPAT_PANEL')
+        await checkSessionPanel(page, () => writeFile(events + '.finish', ''), screen)
+      })
+    }
     await check('real-stream-stop-cancellation', async () => {
       await send('COMPAT_STOP')
       await page

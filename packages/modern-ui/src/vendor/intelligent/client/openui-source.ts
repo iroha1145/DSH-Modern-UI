@@ -122,6 +122,11 @@ function show(value: unknown): string {
 export function prepareOpenUISource(code: string): string | null {
   // Match the parser's trim before closing a partial literal (including its trailing backslash/whitespace).
   code = code.trim()
+  // The lexer drops non-ASCII bare names, collapsing multiple keys to the same "?".
+  // Match only at object member boundaries and only once the colon has arrived.
+  const bareKey = /[\p{ID_Start}_]\p{ID_Continue}*(?=\s*:)/uy
+  const containers: string[] = []
+  let expectKey = false
   let out = ''
   for (let i = 0; i < code.length;) {
     const char = code[i]
@@ -131,6 +136,7 @@ export function prepareOpenUISource(code: string): string | null {
       out += code.slice(i, to).replaceAll(']]>', '] ]>')
       i = to
     } else if (char === '"' || char === "'") {
+      expectKey = false
       const start = i++
       let closed = false
       while (i < code.length) {
@@ -146,6 +152,19 @@ export function prepareOpenUISource(code: string): string | null {
       } else out += literal
     } else {
       if (code.startsWith(']]>', i)) return null
+      if (expectKey && !/\s/.test(char)) {
+        expectKey = false
+        bareKey.lastIndex = i
+        const key = bareKey.exec(code)?.[0]
+        if (key) {
+          out += /[^\w]/.test(key) ? JSON.stringify(key) : key
+          i += key.length
+          continue
+        }
+      }
+      if (char === '{' || char === '(' || char === '[') containers.push(char)
+      else if (char === '}' || char === ')' || char === ']') containers.pop()
+      if (char === '{' || char === ',') expectKey = containers.at(-1) === '{'
       out += char
       i++
     }

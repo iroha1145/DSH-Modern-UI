@@ -3,7 +3,7 @@ import css from './official-controls.css?inline'
 import { createFeelSwitchMotion } from './vendor/primitives/feel-switch.ts'
 
 const SCOPE = 'data-modern-official-controls'
-const SWITCH = 'button._switch_1ik0f_5[role="switch"][aria-checked]'
+const SWITCH = 'button:is(._switch_1ik0f_5, .ExgUHG_switch)[role="switch"][aria-checked]'
 const owners = new WeakMap<Document, { count: number; dispose(): void }>()
 
 /** Observe the official controlled state; input events and persistence remain official. */

@@ -19,7 +19,7 @@ const result = await build({
     resolveDir: root,
     loader: 'tsx',
     contents: `
-import React,{useSyncExternalStore} from 'react';import {createRoot} from 'react-dom/client';
+import React,{useSyncExternalStore} from 'react';import {createRoot} from 'react-dom/client';import {flushSync} from 'react-dom';
 import {AppFrame} from './packages/modern-ui/src/vendor/layout/AppFrame.tsx';
 import {createLayoutStore} from './packages/modern-ui/src/vendor/layout/stores.ts';
 import {SidebarRoot} from './packages/modern-ui/src/vendor/sidebar/client/SidebarRoot.tsx';
@@ -48,7 +48,7 @@ function snapshot(){
  const opacity=el=>{let value=1;for(let node=el;node&&node!==side.parentElement;node=node.parentElement)value*=Number(getComputedStyle(node).opacity);return value};
  return {time:performance.now(),viewport:store.getSnapshot().layoutInfo.viewportWidth,frameWidth:shell.getBoundingClientRect().width,track:rect(col),center:rect(content),sidebar:rect(side),body:rect(side.querySelector('.'+sidebar.panelList)),workspaceWide:side.querySelector('[data-motion-workspace]').dataset.motionWorkspace==='wide',glyph:rect(glyph),handle:rect(handle),glyphOpacity:opacity(glyph),hidden:side.hidden,inert:side.inert,ariaHidden:side.getAttribute('aria-hidden'),role:side.getAttribute('role'),display:getComputedStyle(side).display,collapsed:shell.hasAttribute('data-sidebar-collapsed'),animating:shell.hasAttribute('data-animating'),dragging:shell.hasAttribute('data-dragging'),rail:side.classList.contains(sidebar.collapsed),drawerOpen:side.hasAttribute('data-drawer-open'),transform:getComputedStyle(side).transform,animations:document.getAnimations().filter(a=>a.playState==='running').length};
 }
-window.motionFixture={snapshot,toggle:()=>store.actions.toggleSidebar(),resize:width=>document.getElementById('app').style.width=width+'px',
+window.motionFixture={snapshot,toggle:()=>store.actions.toggleSidebar(),toggleSync:()=>flushSync(()=>store.actions.toggleSidebar()),resize:width=>document.getElementById('app').style.width=width+'px',
  async sample(steps,duration){const start=performance.now();const frames=[];let next=0;return new Promise(resolve=>{function frame(){const elapsed=performance.now()-start;while(next<steps.length&&elapsed>=steps[next].at){const step=steps[next++];if(step.type==='toggle')store.actions.toggleSidebar();else document.getElementById('app').style.width=step.width+'px'}frames.push({...snapshot(),elapsed});if(elapsed>=duration)resolve(frames);else requestAnimationFrame(frame)}requestAnimationFrame(frame)})}};
 `,
   },
@@ -246,16 +246,44 @@ for (const platform of [undefined, 'windows', 'darwin'])
 test('reversing before the column settles keeps the same wide content and continues its geometry', async () => {
   const { page, context } = await open()
   try {
-    const frames = await page.evaluate(() =>
-      motionFixture.sample(
-        [
-          { at: 0, type: 'toggle' },
-          { at: 170, type: 'toggle' },
-        ],
-        550,
-      ),
-    )
+    // A busy runner can skip several animation frames, or miss the reversal entirely. Seek the actual
+    // CSS transitions at 60 Hz so the per-frame jump limit measures geometry, not scheduler load.
+    const { frames, turn } = await page.evaluate(async () => {
+      const { snapshot, toggleSync } = motionFixture
+      const frames = [{ ...snapshot(), elapsed: 0 }]
+      function toggle() {
+        toggleSync()
+        const track = document.getAnimations().find(a => a instanceof CSSTransition && a.transitionProperty === 'grid-template-columns')
+        if (!track) throw new Error('Expected a sidebar grid transition')
+        track.pause()
+        return track
+      }
+      function sample(track, start, end) {
+        for (let t = 0; t < end; t += 1000 / 60) {
+          track.currentTime = t
+          frames.push({ ...snapshot(), elapsed: start + t })
+        }
+        track.currentTime = end
+        frames.push({ ...snapshot(), elapsed: start + end })
+      }
+      const closing = toggle()
+      sample(closing, 0, 170)
+      // Let SidebarRoot observe the in-flight transition before toggling back.
+      await new Promise(resolve => requestAnimationFrame(resolve))
+      const turn = frames.length - 1
+      const opening = toggle()
+      const duration = opening.effect.getComputedTiming().endTime
+      sample(opening, 170, duration)
+      opening.finish()
+      await opening.finished
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      frames.push({ ...snapshot(), elapsed: 170 + duration })
+      return { frames, turn }
+    })
     evidence.cases.push({ name: 'wide-content-reversal', frames })
+    assert.ok(frames[turn].collapsed && !frames[turn + 1].collapsed, 'The second toggle must reopen the column')
+    assert.ok(frames[turn].sidebar.width > 52 && frames[turn].sidebar.width < 248, 'Reversal must interrupt a partially closed column')
+    assert.ok(Math.abs(frames[turn + 1].sidebar.width - frames[turn].sidebar.width) < 1, 'Reversal must start at the interrupted width')
     assert.ok(frames.every(frame => frame.workspaceWide && Math.abs(frame.body.width - frames[0].body.width) < 1))
     const jumps = frames.slice(1).map((frame, index) => Math.abs(frame.sidebar.width - frames[index].sidebar.width))
     assert.ok(Math.max(...jumps) < 35, `Capsule jumped ${Math.max(...jumps)}px during reversal`)

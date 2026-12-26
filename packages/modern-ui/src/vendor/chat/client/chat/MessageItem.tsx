@@ -1,7 +1,8 @@
 import { memo, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { PendingSubmission } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { InjectFace, PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsRenderFactories, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
+import type { MessageId } from '@deepseek-ai/dsh-llm/brand'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { UserTextFacts } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import { JsonBlock, StateDot, TextShimmer } from '@iroha1145/dsh-modern-ui/primitives'
@@ -165,11 +166,13 @@ function TurnMaxTokensItem({ t }: {
 
 /** Right-aligned bubble shared by user and steering rows. */
 function UserStyleBubble({
-  content, loadImage, renderFactorySlot, actions, pending = false, echo = false, batchStart = false,
+  content, loadImage, renderFactorySlot, before, actions, pending = false, echo = false, batchStart = false,
   referenceLabels, skillNames, previewAttachments, facts: inputFacts = EMPTY_TEXT_FACTS, interactive = false,
 }: {
   content: readonly unknown[]
   renderFactorySlot: PropsRenderFactories['renderFactorySlot']
+  /** An optional source decoration, above the content of an ordinary user message. */
+  before?: ReactNode
   /** Optional IconActions (or similar) below the bubble; receives the joined text. */
   actions?: (text: string) => ReactNode
   /** Whether this is the Host-authoritative pre-admission steering projection. */
@@ -206,6 +209,7 @@ function UserStyleBubble({
       data-submission-echo={echo || undefined}
       data-chat-steering-batch={batchStart ? 'start' : undefined}
     >
+      {before}
       {renderFactorySlot('conversation.chat.user.content', {
         content: prepared,
         loadImage,
@@ -300,13 +304,15 @@ export function PendingSubmissionBubble({ submission, loadImage, renderFactorySl
   )
 }
 
-/** User and admitted-steering keyed Chat renderer. */
-export const UserMessageNodeView = memo(function UserMessageNodeView({
-  node, renderFactorySlot, loadImage, t, batchStart = false,
-}: ChatNodeViewProps<'user' | 'steering'> & { batchStart?: boolean }) {
+/** Both keyed renderers return the bubble directly, with its own actions callback. */
+function messageBubble(
+  { node, renderFactorySlot, loadImage, t }: ChatNodeViewProps<'user' | 'steering'>,
+  { before, extraActions, batchStart }: { before?: ReactNode; extraActions?: ReactNode; batchStart?: boolean },
+) {
   const data = node.data
   return (
     <UserStyleBubble
+      before={before}
       content={data.content}
       batchStart={batchStart}
       interactive
@@ -318,6 +324,7 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
         <MessageIconActions
           text={text}
           time={data.time}
+          extraActions={extraActions}
           clock="start"
           className={css.actions}
           t={t}
@@ -325,6 +332,19 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
       )}
     />
   )
+}
+
+/** Only ordinary user rows own source decorations and durable message actions. */
+export const UserMessageNodeView = memo(function UserMessageNodeView(
+  props: ChatNodeViewProps<'user'> & PropsRenderSlots<'conversation.chat.user.before' | 'conversation.chat.user-actions'>,
+) {
+  const { node, renderSlotChain, renderSlot } = props
+  // The older SDK omits the durable user id carried by Modern's message projection.
+  const data: typeof node.data & { readonly messageId?: MessageId } = node.data
+  return messageBubble(props, {
+    before: renderSlotChain('conversation.chat.user.before', { source: data.source, kind: node.kind }, { fallback: null }),
+    extraActions: data.messageId === undefined ? null : renderSlot('conversation.chat.user-actions', { messageId: data.messageId }),
+  })
 })
 
 export interface SteeringBatchesInjected {
@@ -333,7 +353,7 @@ export interface SteeringBatchesInjected {
 
 export function SteeringMessageNodeView(props: ChatNodeViewProps<'steering'> & InjectFace<SteeringBatchesInjected>) {
   const batchStart = props.useSteeringBatches(value => value?.has(props.node.data.messageId) === true)
-  return <UserMessageNodeView {...props} batchStart={batchStart} />
+  return messageBubble(props, { batchStart })
 }
 
 /** Injected-context keyed Chat renderer. */

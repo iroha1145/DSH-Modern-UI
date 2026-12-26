@@ -23,13 +23,21 @@ function Row({model,fieldsOnly}) { useEffect(()=>{window.rowMounts=(window.rowMo
 <button role="menuitem" id="first" onKeyDown={e=>{if(e.key==='Escape' && window.consume){ e.preventDefault(); window.consume=false; }}}>First</button>
 <div data-model-parameters-fields><input id="field"/><button id="inner">Inner</button></div>
 <button role="menuitem" id="last" onKeyDown={e=>{if(e.key==='Tab' && window.consumeTab) e.preventDefault()}}>Last</button></div> }
-function Fixture({model='good',fieldsOnly=false,parameters=1,options=0}={}) {
+function Fixture({model='good',fieldsOnly=false,parameters=1,options=0,pane=false,autoFocus=true,pending=null}={}) {
  const [selected,setSelected]=useState(model); window.selectModel=setSelected;
- const state={groups:[{id:'provider',name:'Provider',models:[{id:selected,name:selected}]}],current:{provider:'provider',model:selected},pending:null,status:'ready',error:null,failures:[]};
+ const state={groups:[{id:'provider',name:'Provider',models:[{id:selected,name:selected}]}],current:{provider:'provider',model:selected},pending,status:'ready',error:null,failures:[]};
+ function renderSlot(name,owner,opts) {
+  if(name==='conversation.input.model.options') return pane
+   ? <button role="menuitem" id="team" disabled={owner.locked} data-model-menu-pane="agent-team" onClick={()=>owner.openPane({key:'agent-team',title:'Team mode'})}>Team</button>
+   : <button role="switch" aria-checked="false" id="team">Team</button>;
+  if(name==='conversation.input.model.pane') return opts.entryKey==='agent-team' && <button id="toggle" role="switch" aria-checked="true" disabled={owner.locked} autoFocus={autoFocus}
+   onClick={()=>{owner.dismiss(); window.focusAtDismiss=document.activeElement.getAttribute('aria-haspopup')}}>Enable Team</button>;
+  return <Row model={selected} fieldsOnly={fieldsOnly}/>;
+ }
  return <><button id="before">Before</button><div id="moving" style={{position:'absolute',left:600,top:400}}><ModelSeat available locked={false}
  useModelDirectory={selector=>selector(state)} useModelPicker={selector=>selector(undefined)} useModelParameters={selector=>selector(parameters)} useModelOptions={selector=>selector(options)}
  useCodexSpeed={selector=>selector({status:'unknown',mode:'standard',writable:false,ultrafastModels:[]})} codex={{refresh(){},choose(){}}}
- t={key=>key} renderSlot={name=> name==='conversation.input.model.options' ? <button role="switch" aria-checked="false" id="team">Team</button> : <Row model={selected} fieldsOnly={fieldsOnly}/>}/></div><button id="after">After</button></>
+ t={key=>key} renderSlot={renderSlot}/></div><button id="after">After</button></>
 }
 window.show=props=>app.render(<Fixture {...props}/>);`,
   },
@@ -331,6 +339,62 @@ test('plain input-only rows admit Tab from the panel and allow normal Escape dis
     await page.keyboard.press('Escape')
     assert.equal(await page.locator('[role="menu"]').count(), 0)
     assert.equal(await page.locator('[aria-haspopup="menu"]').evaluate(el => el === document.activeElement), true)
+  } finally {
+    await context.close()
+  }
+})
+
+test('a keyed Team pane keeps plugin focus, navigates only its controls and returns to its root row', async () => {
+  const { context, page } = await fixture({ options: 1, pane: true })
+  try {
+    const trigger = page.locator('[aria-haspopup="menu"]')
+    await trigger.press('Enter')
+    await page.waitForFunction(() => document.activeElement?.id === 'first')
+    await page.keyboard.press('End')
+    await page.keyboard.press('Enter')
+    const detail = page.getByRole('group', { name: 'Team mode' })
+    await detail.waitFor()
+    assert.equal(await page.locator('#first').isVisible(), false)
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'toggle')
+    await page.keyboard.press('ArrowUp')
+    const back = detail.getByRole('button', { name: 'extras.trigger' })
+    assert.equal(await back.evaluate(el => el === document.activeElement), true)
+    await page.keyboard.press('ArrowDown')
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'toggle')
+    await page.keyboard.press('Escape')
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'team')
+    await page.keyboard.press('Enter')
+    await back.click()
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'team')
+    assert.equal(await page.evaluate(() => window.rowMounts), 1)
+    await page.keyboard.press('Escape')
+    assert.equal(await trigger.evaluate(el => el === document.activeElement), true)
+  } finally {
+    await context.close()
+  }
+})
+
+test('a pane without autoFocus accepts Shift+Tab, respects pending selections and dismisses before another overlay', async () => {
+  const props = { options: 1, parameters: 0, pane: true, autoFocus: false }
+  const { context, page } = await fixture(props)
+  try {
+    const trigger = page.locator('[aria-haspopup="menu"]')
+    await trigger.click()
+    await page.locator('#team').click()
+    const detail = page.getByRole('group', { name: 'Team mode' })
+    assert.equal(await detail.evaluate(el => el === document.activeElement), true)
+    await page.keyboard.press('Shift+Tab')
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'team')
+    await page.keyboard.press('Enter')
+    await page.evaluate(props => window.show({ ...props, pending: { provider: 'provider', model: 'good' } }), props)
+    await page.locator('#toggle:disabled').waitFor()
+    await page.evaluate(props => window.show(props), props)
+    await page.locator('#toggle').click()
+    assert.equal(await page.evaluate(() => window.focusAtDismiss), 'menu')
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'false')
+    await trigger.click()
+    assert.equal(await page.locator('#team').isVisible(), true)
+    assert.equal(await detail.count(), 0)
   } finally {
     await context.close()
   }

@@ -9,8 +9,18 @@ import type { ImageLightboxLabels } from '../ImageLightbox.tsx'
  */
 export type MarkdownExternalLinkHandler = (href: string) => void
 
+/** Language-keyed fence owner, without the display-only trailing newline. */
+export interface MarkdownDelegateFenceInfo {
+  readonly lang: string
+  readonly code: string
+  readonly streaming: boolean
+  readonly meta?: string | undefined
+}
+
 /** Navigation capabilities supplied by the nearest Markdown owner. */
 export interface MarkdownDelegate {
+  /** Wrap or replace the local code presenter for a non-empty, named fence. */
+  readonly renderCode?: ((fence: MarkdownDelegateFenceInfo, children: ReactNode) => ReactNode) | undefined
   /**
    * Image previews for decoded local paths in this owner's workspace. The renderer
    * appends a per-mount `load` query parameter to `api/file` route URLs.
@@ -49,8 +59,9 @@ export function MarkdownDelegateProvider({
   openExternalLink,
   openFile,
   fileImages,
+  renderCode,
 }: MarkdownDelegateProviderProps): ReactNode {
-  const delegate = useMemo(() => ({ openExternalLink, openFile, fileImages }), [openExternalLink, openFile, fileImages])
+  const delegate = useMemo(() => ({ openExternalLink, openFile, fileImages, renderCode }), [openExternalLink, openFile, fileImages, renderCode])
   return (
     <MarkdownDelegateContext.Provider value={delegate}>
       {children}

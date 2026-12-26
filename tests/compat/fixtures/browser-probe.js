@@ -21,6 +21,33 @@ window.__ModuleLoader__.load({ id: 'modern-compat-browser-fixture', factory: req
     ctx.slots.inject('tool.call.toolview', () => ctx.slots.register({ name: 'tool.call.toolview', key: 'compat_echo', priority: -10 },
       props => React.createElement('div', { 'data-compat-specific-tool': props.phase }, props.phase === 'result'
         ? props.block.content.filter(block => block.type === 'text').map(block => block.text).join('\n') : 'Compatibility tool running')))
+    if (ctx.modules.manifest.release?.version === '0.3.0-rc.2') {
+      ctx.slots.inject('conversation.hero.frame', () => ctx.slots.register({ name: 'conversation.hero.frame', id: 'compat-home' },
+        ({ hero, children }) => React.createElement(React.Fragment, null,
+          React.createElement('span', { hidden: true, 'data-compat-home': String(hero) }), children)))
+      ctx.slots.inject('conversation.input.placeholder', () => ctx.slots.register({ name: 'conversation.input.placeholder',
+        select: ({ sessionId }) => sessionId ? { sessionId } : null },
+      ({ sessionId }) => React.createElement('span', { 'data-compat-prompt': sessionId }, 'Compatibility prompt')))
+      ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register({ name: 'conversation.chat.markdown.fence', key: 'text', id: 'compat-code' },
+        ({ lang, code, meta, streaming, children }) => React.createElement(React.Fragment, null,
+          React.createElement('span', { hidden: true, 'data-compat-code': lang, 'data-meta': meta, 'data-streaming': String(streaming) }, code), children)))
+      ctx.slots.inject('workspace.toast', () => ctx.slots.register({ name: 'workspace.toast', key: 'sessionIdCopied', priority: -10 },
+        ({ kind, seq, dismissToast, renderFactorySlot }) => renderFactorySlot('workspace.toast.content', {
+          seq, text: `Compatibility notice: ${kind} #${seq}`, tone: 'success', holdMs: 10000, onDone: dismissToast,
+          actions: [{ label: 'Dismiss compatibility notice', onClick: dismissToast }],
+        })))
+      ctx.slots.inject('conversation.chat.user-actions', () => ctx.slots.register({ name: 'conversation.chat.user-actions', id: 'compat-user-action' },
+        function UserAction({ sessionId, messageId, useChat }) {
+          const nodes = useChat(chat => chat.nodes)
+          const found = [...nodes.values()].some(node => node.kind === 'user' && node.data.messageId === messageId)
+          return React.createElement('span', { hidden: true, 'data-compat-user-action': found && messageId != null ? sessionId : '' })
+        }))
+      ctx.slots.inject('conversation.chat.user.before', () => ctx.slots.register({ name: 'conversation.chat.user.before',
+        select: owner => owner.kind === 'user' && owner.source?.kind === 'user' ? {} : null },
+      () => React.createElement('span', { hidden: true, 'data-compat-user-before': '' })))
+      ctx.slots.inject('sidebar.panellist.trailing', () => ctx.slots.register({ name: 'sidebar.panellist.trailing', id: 'schedules' },
+        () => React.createElement('span', { hidden: true, 'data-compat-panel-trailing': '' })))
+    }
     const identities = {}
     for (const [name, value] of Object.entries(shared)) {
       const module = ctx.modules.manifest.modules.find(row => row.id === name)

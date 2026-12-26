@@ -1,9 +1,9 @@
 // Derived from deepseek-ai/deepseek-harness (MIT); see package LICENSE.
 /** Keyed Workspace notices and the shared Toast Factory's display data. */
 import type {
-  FactoryComponentPropsOf, InjectFace, PropsLocale, PropsRenderFactories, PropsRuntime, PropsStore,
+  InjectFace, PropsLocale, PropsRenderFactories, PropsRuntime, PropsStore,
 } from '@deepseek-ai/dsh-client-ui-slots'
-import type { RowToastState, WorkspaceViewStoreHandle } from './slots.ts'
+import type { RowToastInjected, RowToastState, WorkspaceViewStoreHandle } from './slots.ts'
 
 /** Business key of one existing Workspace notice. */
 export type ToastKind = RowToastState['kind']
@@ -23,24 +23,27 @@ export interface ToastOccurrence extends ToastDisplay {
 }
 /** Pure localized display mapping owned by a keyed notice registration. */
 export interface ToastDisplayInjected<K extends ToastKind> {
-  display: (notice: ToastNotice<K>, t: PropsLocale<'modern-workspace'>['t'], dismiss: () => void) => ToastDisplay
+  contentFactory: `${RowToastInjected['toastSlot']}.content`
+  display: (notice: PropsRuntime<'modern.workspace.toast', K>, t: PropsLocale<'modern-workspace'>['t'], dismiss: () => void) => ToastDisplay
 }
 /** Shared adapter props; each registration narrows its notice payload. */
-export type ToastEntryProps<P extends PropsRuntime<'modern.workspace.toast'>> =
+export type ToastEntryProps<P extends WorkspaceToastOwnerProps & { seq: number }> =
   P & PropsLocale<'modern-workspace'> & PropsRenderFactories & InjectFace<{
+    contentFactory: `${RowToastInjected['toastSlot']}.content`
     display: (notice: P, t: PropsLocale<'modern-workspace'>['t'], dismiss: () => void) => ToastDisplay
   }>
 /** Archive adapters additionally read the existing viewing store. */
-export interface ArchiveToastInjected extends ToastDisplayInjected<'archived' | 'stoppedAndArchived'> {
-  filterAction: (t: PropsLocale<'modern-workspace'>['t'], dismiss: () => void) => NonNullable<ToastDisplay['actions']>[number]
+export type ArchiveToastKind = 'archived' | 'stoppedAndArchived' | 'workspaceSessionsArchived'
+export interface ArchiveToastInjected extends ToastDisplayInjected<ArchiveToastKind> {
+  filterAction: (notice: ToastNotice<ArchiveToastKind>, t: PropsLocale<'modern-workspace'>['t'], dismiss: () => void) => NonNullable<ToastDisplay['actions']>[number]
 }
 /** Archive adapter props with its injected action and viewing-state seats. */
 export type ArchiveToastEntryProps =
-  PropsRuntime<'modern.workspace.toast', 'archived' | 'stoppedAndArchived'> & PropsLocale<'modern-workspace'> & PropsRenderFactories
+  PropsRuntime<'modern.workspace.toast', ArchiveToastKind> & PropsLocale<'modern-workspace'> & PropsRenderFactories
   & PropsStore<WorkspaceViewStoreHandle> & InjectFace<ArchiveToastInjected>
 
-/** Complete props of the shared Workspace Toast Factory. */
-export type WorkspaceToastProps = FactoryComponentPropsOf<'modern.workspace.toast.content'>
+/** Both Factory names consume the same occurrence, without any local slots. */
+export type WorkspaceToastProps = ToastOccurrence
 
 /** Owner operations available to every keyed Workspace notice. */
 export interface WorkspaceToastOwnerProps {
@@ -50,6 +53,7 @@ export interface WorkspaceToastOwnerProps {
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface SlotMap {
+    'workspace.toast': SlotMap['modern.workspace.toast']
     /** Workspace notices selected by their existing business discriminator. */
     'modern.workspace.toast': {
       kind: 'keyed'
@@ -59,6 +63,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
     }
   }
   interface SlotFactoryMap {
+    'workspace.toast.content': SlotFactoryMap['modern.workspace.toast.content']
     /** Shared Toast presentation; business registrations supply only display data and callbacks. */
     'modern.workspace.toast.content': { scope: 'root'; props: ToastOccurrence }
   }

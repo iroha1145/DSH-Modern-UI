@@ -12,6 +12,7 @@ import { isAtOrOutside } from '../contract/group-tree.ts'
 import type { ChatFlowHookContext, ChatViewSlotProps, OpenFileOptions } from '../contract/slots.ts'
 import type { ChatSnapshot } from '../contract/snapshot.ts'
 import { TurnNavigator } from './TurnNavigator.tsx'
+import { markdownFenceRenderer } from './MessageCode.tsx'
 import { mergeTurnRailItems } from './turn-rail-items.ts'
 import { useTextInteraction } from './text-interaction.ts'
 import { useChatScroll } from './use-chat-scroll.ts'
@@ -59,7 +60,7 @@ const MOTION_TAIL_MS = 800
 export function ChatView({
   useSession, useChat, useConversation, useSessions, renderSlot,
   sessionId, openFile, openExternalLink, loadOlder, loadThrough, loadImage, inspectCall, chatScroll, forkAt, fileMentions,
-  usePresentation, useProjection, useInteractionIds, dispatchInteraction, t, fileDrag,
+  usePresentation, useProjection, useInteractionIds, dispatchInteraction, t, fileDrag, markdownFences,
 }: ChatViewSlotProps) {
   const order = useChat(s => s.order)
   const groupedEntries = useConversation(snapshot => snapshot.views.grouped('chat')?.entries)
@@ -91,6 +92,7 @@ export function ChatView({
       dialog: t('image.dialog'), close: t('image.close'), zoomIn: t('image.zoomIn'), zoomOut: t('image.zoomOut'), resetZoom: t('image.resetZoom'), zoomHelp: t('image.zoomHelp'),
     },
   }), [cwd, t, fileDrag, sessionId])
+  const renderCode = useMemo(() => markdownFences ? markdownFenceRenderer(renderSlot) : undefined, [markdownFences, renderSlot])
   const running = useSession(s => s.running)
   // Fold transitions run while a Turn is live, while an input is pending, and briefly after settling.
   const [motionTail, setMotionTail] = useState(false)
@@ -211,6 +213,9 @@ export function ChatView({
           t={t}
         />
       )}
+      <div className={css.asideSlot} data-chat-aside="">
+        {renderSlot('conversation.chat.aside', {})}
+      </div>
       <div className={css.root} data-chat-following-tail={scroll.followingTail ? '' : undefined}>
         <div ref={scroll.listRef} className={css.scroll}>
           <div ref={scroll.columnRef} className={css.column} data-chat-flow=""
@@ -229,7 +234,7 @@ export function ChatView({
                 </button>
               </div>
             )}
-            <MarkdownDelegateProvider openFile={requestOpenFile} openExternalLink={openExternalLink} fileImages={fileImages}>
+            <MarkdownDelegateProvider openFile={requestOpenFile} openExternalLink={openExternalLink} fileImages={fileImages} renderCode={renderCode}>
               {renderSlot('conversation.chat.flow', {
                 entries, pendingInputs, lastInputTurn, deferCollapse,
                 cwd, openFile: requestOpenFile, inspectCall, forkAt, loadImage, fileMentions,

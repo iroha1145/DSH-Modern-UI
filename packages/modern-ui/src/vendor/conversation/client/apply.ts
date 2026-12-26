@@ -8,6 +8,7 @@ import type { ISessions, SessionBinding } from '@deepseek-ai/dsh-api-session-con
 import { IconPaperclipOutlineRegular } from '@iroha1145/dsh-modern-ui/primitives'
 import { createSnapshotStore, type BoundActions } from '@deepseek-ai/dsh-client-store'
 import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots'
+import { hostReleaseVersion, isRc2Host } from '../../../host-contract.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 // Type-only service and declaration merges used by this assembly.
 import type {} from '@deepseek-ai/dsh-client-locale/client'
@@ -158,6 +159,7 @@ function concreteConversation(ctx: Context): ConversationController {
 export function apply(ctx: Context, config: Config = Config({})): void {
   const sessions = ctx.sessions
   const slots = ctx.slots
+  const rc2 = isRc2Host(hostReleaseVersion(ctx))
   // Schemastery's field default is materialized before Cordis calls apply.
   const maxConcurrentFileUploads = config.maxConcurrentFileUploads as number
   const workspaceNavigation = ctx.get('uiWorkspace') as WorkspaceNavigation
@@ -360,6 +362,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
       'conversation.composer': { kind: 'chain', scope: 'session' },
       'conversation.composer.bar': { kind: 'single', scope: 'session-maybe' },
       'conversation.input.dock': { kind: 'list', scope: 'session' },
+      ...(rc2 ? { 'conversation.hero.frame': { kind: 'hoc', scope: 'root' } as const } : {}),
       'conversation.hero.brand.mark': { kind: 'single', scope: 'root' },
       'conversation.hero.workspace': { kind: 'single', scope: 'root' },
       'conversation.hero.agentPreset': { kind: 'single', scope: 'session-maybe' },
@@ -379,7 +382,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
         }
       }),
     }),
-  }, props => createElement(ConversationContent, { ...props, t }))
+  }, props => createElement(ConversationContent, { ...props, t, heroFrame: rc2 }))
 
   const registerConversationSession = () => slots.register({
     name: 'conversation.session',
@@ -454,6 +457,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     locale: NS,
     children: {
       'conversation.input.attachments': { kind: 'single', scope: 'session-maybe' },
+      ...(rc2 ? { 'conversation.input.placeholder': { kind: 'chain', scope: 'session', inline: true } as const } : {}),
       'conversation.input.overlay': { kind: 'list', scope: 'session' },
       'conversation.input.permission': { kind: 'single', scope: 'session' },
       'conversation.input.left': { kind: 'list', scope: 'session' },
@@ -466,6 +470,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     inject: (sessionId: SessionId | undefined): ComposerBarInjected => {
       if (sessionId === undefined) {
         return {
+          inputPlaceholder: false,
           keyboard: undefined,
           addFiles: undefined,
           removeAttachment: undefined,
@@ -488,6 +493,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
       const inputTriggers = inputHub.inputTriggers(sessionId)
       const bridge = hostPathBridge()
       return {
+        inputPlaceholder: rc2,
         keyboard: shell,
         readFileDrag: ctx.get('fileDrag')?.read,
         addFiles: (files, directories = new Set()) => {

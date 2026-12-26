@@ -10,7 +10,8 @@ import type {
   ModelCatalogFailure, ModelProviderGroup, ModelSelection, ModelSelectionProjection,
 } from '@deepseek-ai/dsh-api-session-controller/types'
 import type { SessionId } from '@deepseek-ai/dsh-api-remotes/client'
-import type { RemoteResult, TypertClientRemote } from '@deepseek-ai/dsh-typert-protocol'
+import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
+import type { modelRoute } from './service.ts'
 import type { ObservableSnapshot, SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { ModelCatalogDirectory } from './catalog.ts'
@@ -49,18 +50,16 @@ export class ModelDirectory {
   private readonly unsubscribeSelection: () => void
 
   /**
-   * @param sessions - the session wire face (captured from the plugin's root connection).
+   * @param route - current ordinary or continuable-child selection endpoint.
    * @param sessionId - the owning session.
-   * @param available - whether this session may use Agent-bound model RPCs.
    * @param catalog - Host-generation catalog shared by every Session.
    * @param projected - durable model selection projected from Session history.
    * @param isBlank - whether this Session has no first message yet.
    * @param track - desktop-only callback after a successful user selection.
    */
   constructor(
-    private readonly sessions: Pick<TypertClientRemote['session'], 'selectModel'>,
+    private readonly route: () => ReturnType<typeof modelRoute>,
     private readonly sessionId: SessionId,
-    private readonly available: () => boolean,
     private readonly catalog: ModelCatalogDirectory,
     private readonly projected: ObservableSnapshot<unknown>,
     private readonly isBlank: () => boolean,
@@ -90,14 +89,13 @@ export class ModelDirectory {
    * @returns the selection outcome, including the original Remote failure.
    */
   async select(selection: ModelSelection): Promise<RemoteResult<void>> {
-    this.assertAvailable()
+    const route = this.assertAvailable()
     const previous = this.store.getSnapshot().current
     const previousEffort = previous?.reasoningEffort ?? (previous === null ? undefined : this.catalog.reasoningFor(previous)?.defaultEffort)
     const nextEffort = selection.reasoningEffort ?? this.catalog.reasoningFor(selection)?.defaultEffort
     const generation = ++this.generation
     this.store.update((s) => { s.status = 'selecting'; s.pending = selection; s.error = null })
-    const result = await this.sessions.selectModel({
-      sessionId: this.sessionId,
+    const result = await route.select({
       provider: selection.provider,
       model: selection.model,
       ...selection.reasoningEffort === undefined
@@ -149,17 +147,20 @@ export class ModelDirectory {
     this.unsubscribeCatalog()
   }
 
-  private assertAvailable(): void {
-    if (!this.available()) {
+  private assertAvailable() {
+    const route = this.route()
+    if (!route) {
       throw new Error('model selection is unavailable for addressed subagent sessions')
     }
+    return route
   }
 
   private syncInputs(): void {
     if (this.disposed) return
     const catalog = this.catalog.store.getSnapshot()
     const projected = modelSelectionProjection(this.projected.getSnapshot())
-    const intended = projected?.next ?? catalog.value?.default
+    // A child inherits its own model; the root default may describe a different provider.
+    const intended = projected?.next ?? (this.route()?.kind === 'session' ? catalog.value?.default : undefined)
     const reasoning = intended === undefined ? undefined : this.catalog.reasoningFor(intended)
     const effort = intended?.reasoningEffort ?? reasoning?.defaultEffort
     const retainedEffort = effort === undefined ? undefined
@@ -177,11 +178,11 @@ export class ModelDirectory {
       })
       return
     }
-    const selection = projected.next ?? catalog.value.default
-    const routable = catalog.value.groups.some(group => group.id === selection.provider
+    const selection = intended
+    const routable = selection !== undefined && catalog.value.groups.some(group => group.id === selection.provider
       && group.models.some(model => model.id === selection.model))
     this.store.set({
-      current: selection,
+      current: selection ?? null,
       ...retainedEffort === undefined ? {} : { retainedEffort },
       routable,
       groups: catalog.value.groups,

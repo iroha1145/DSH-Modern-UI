@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import clsx from 'clsx'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
@@ -44,6 +44,7 @@ function ConversationComposer(props: ConversationContentProps) {
     const scroller = seat?.parentElement ?? null
     if (seat === null || scroller === null) return
     seatObserver.current = new ResizeObserver(() => {
+      scroller.style.setProperty('--dsh-conversation-viewport-width', `${scroller.clientWidth}px`)
       scroller.style.setProperty('--dsh-composer-height', `${seat.offsetHeight}px`)
       scroller.style.setProperty(
         '--dsh-conversation-viewport-height',
@@ -148,26 +149,38 @@ function ConversationComposer(props: ConversationContentProps) {
   )
 }
 
+// The build SDK predates HOC slots; only dispatch this overload when the host declares the frame.
+type RenderHeroFrame = (name: 'conversation.hero.frame', owner: { hero: boolean }, options: { children: ReactNode }) => ReactNode
+
 /** Keep streaming Session subscriptions inside the composer extension boundary. */
 export function ConversationContent(props: ConversationContentProps) {
-  const { sessionId, phase, useFactorySlot } = props
+  const { sessionId, phase, useFactorySlot, renderSlot } = props
   const Views = useFactorySlot('views', ConversationSessionView)
   const WidthControls = useFactorySlot('widthControls', NoConversationWidthControls)
   const [body, setBody] = useState<HTMLDivElement | null>(null)
+  const scrollBody = (
+    <div className={clsx(css.scrollBody, props.variant === 'main' && css.mainScrollBody)} data-conversation-scroll="">
+      {sessionId === undefined ? null : <Views />}
+      <ConversationComposer {...props} />
+    </div>
+  )
 
   return (
     <div
       ref={setBody}
       className={clsx(css.body, props.variant === 'embedded' && css.embeddedBody)}
       data-conversation-content=""
+      data-conversation-variant={props.variant}
       data-conversation-session={sessionId}
       data-conversation-region="chat"
       data-content-phase={phase}
     >
-      <div className={css.scrollBody} data-conversation-scroll="">
-        {sessionId === undefined ? null : <Views />}
-        <ConversationComposer {...props} />
-      </div>
+      {/* Keep the frame mounted across phases so leaving the hero preserves the editor. */}
+      {props.heroFrame
+        ? (renderSlot as typeof renderSlot & RenderHeroFrame)('conversation.hero.frame', {
+          hero: props.hero && props.variant !== 'embedded',
+        }, { children: scrollBody })
+        : scrollBody}
       <WidthControls container={body} phase={phase} />
     </div>
   )

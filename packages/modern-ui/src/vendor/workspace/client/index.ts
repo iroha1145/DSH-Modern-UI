@@ -57,6 +57,7 @@ import { PinSessionMenuItem, PinSessionRowButton } from './session-actions/PinSe
 import { RenameSessionMenuItem, SessionRenameDialog } from './session-actions/RenameSession.tsx'
 import { RowActionToast } from './session-actions/RowActionToast.tsx'
 import { registerToasts } from './toast/register.ts'
+import { hostReleaseVersion, isRc2Host } from '../../../host-contract.ts'
 import { SessionIdMenuItem } from './session-actions/SessionId.tsx'
 import { WorkspacePicker, WorkspacePickerFactory } from './WorkspacePicker.tsx'
 import { en, ja, es, fr, de, ru, pt, zh } from './locales.ts'
@@ -245,10 +246,12 @@ export function apply(ctx: Context): void {
       openSession(sessionId)
     },
   }
-  registerToasts(ctx, viewStore, toastActions)
-  const rowToastInjected = (): Pick<RowToastInjected, 'hooks' | 'dismissToast'> => ({
+  const toastSlot = isRc2Host(hostReleaseVersion(ctx)) ? 'workspace.toast' : 'modern.workspace.toast'
+  registerToasts(ctx, viewStore, toastActions, toastSlot)
+  const rowToastInjected = (): RowToastInjected => ({
     hooks: { toast: rowToast },
-    dismissToast: () => { rowToast.set(null) },
+    toastSlot,
+    dismissToast: seq => { if (rowToast.getSnapshot()?.seq === seq) rowToast.set(null) },
   })
   const browserInjected = (): WorkspaceBrowserInjected => ({
     onNavigate: () => ctx.modernLayout.closeMobileSidebar(),
@@ -326,7 +329,7 @@ export function apply(ctx: Context): void {
     }, SessionArchiveConfirmDialog)
     yield ctx.slots.register({
       name: 'shell.overlay', id: 'workspace.row-toast', inject: rowToastInjected,
-      children: { 'modern.workspace.toast': { kind: 'keyed', scope: 'root' } },
+      children: { [toastSlot]: { kind: 'keyed', scope: 'root' } },
     }, RowActionToast)
   })
   ctx.slots.inject('conversation.hero.workspace', () => ctx.slots.register(

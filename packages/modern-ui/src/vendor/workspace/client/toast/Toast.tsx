@@ -1,17 +1,16 @@
 // Derived from deepseek-ai/deepseek-harness (MIT); see package LICENSE.
 /** One presentation Factory and the adapters for keyed Workspace notices. */
 import { IconWarningOutlineRegular, Toast } from '@iroha1145/dsh-modern-ui/primitives'
-import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
-import type { ArchiveToastEntryProps, ToastEntryProps, WorkspaceToastProps } from '../contract/toast.ts'
+import type { ArchiveToastEntryProps, ToastEntryProps, WorkspaceToastOwnerProps, WorkspaceToastProps } from '../contract/toast.ts'
 
 /**
  * Render one notice using the shared Factory.
  * @param props - Keyed payload, injected display mapping, locale, and Factory renderer.
  * @returns The shared Toast occurrence.
  */
-export function ToastEntry<P extends PropsRuntime<'modern.workspace.toast'>>(props: ToastEntryProps<P>) {
+export function ToastEntry<P extends WorkspaceToastOwnerProps & { seq: number }>(props: ToastEntryProps<P>) {
   const { dismissToast, display, t, renderFactorySlot, seq } = props
-  return renderFactorySlot('modern.workspace.toast.content', { ...display(props, t, dismissToast), seq, onDone: dismissToast })
+  return renderFactorySlot(props.contentFactory, { ...display(props, t, dismissToast), seq, onDone: dismissToast })
 }
 
 /**
@@ -23,9 +22,9 @@ export function ArchiveToastEntry(props: ArchiveToastEntryProps) {
   const { dismissToast, display, filterAction, useStore, t, renderFactorySlot, seq } = props
   const archivedVisible = useStore(state => (state.archivedFilter ?? 'default') !== 'default')
   const fields = display(props, t, dismissToast)
-  return renderFactorySlot('modern.workspace.toast.content', {
+  return renderFactorySlot(props.contentFactory, {
     ...fields,
-    actions: [...fields.actions ?? [], ...archivedVisible ? [] : [filterAction(t, dismissToast)]],
+    actions: [...fields.actions ?? [], ...archivedVisible ? [] : [filterAction(props, t, dismissToast)]],
     seq,
     onDone: dismissToast,
   })

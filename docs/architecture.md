@@ -42,7 +42,7 @@ flowchart LR
 给插件作者的约定：
 
 - 只通过公开槽位和公开 store / controller 贡献界面，不要依赖 Modern 的 DOM 结构或 CSS 类名。它们随 vendor 同步变化，不属于兼容承诺。
-- `modern.*` 前缀的槽位（如 `modern.workspace.toast`）是本插件内部用的，不对外承诺。
+- `modern.*` 前缀的槽位（如旧宿主使用的 `modern.workspace.toast`）是本插件内部用的，不对外承诺。在 `0.3.0-rc.2` 上，请使用 `workspace.toast` 和 `workspace.toast.content`，代码块扩展则使用 `conversation.chat.markdown.fence`。
 - 要另带一整套聊天或布局 owner 的插件会和本 bundle 争同一组入口，需要单独评审。已验证可共存的组合见[兼容矩阵](compatibility.md)。
 - 自测时分别在启用和停用 Modern bundle 两种状态下各跑一遍，确认贡献在官方界面和 Modern 界面里都出现。
 

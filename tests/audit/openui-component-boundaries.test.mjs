@@ -7,6 +7,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { chromium } from 'playwright-core'
+import { prepareOpenUISource } from '../../packages/modern-ui/src/vendor/intelligent/client/openui-source.ts'
 
 const repo = path.resolve(import.meta.dirname, '../..')
 const directory = await mkdtemp(path.join(tmpdir(), 'modern-openui-boundaries-'))
@@ -197,6 +198,29 @@ test('photo search waits for the fence to settle while explicit image URLs remai
   }
 })
 
+test('bare Chinese keys produce visible grouped bars and correct tooltips in both themes', async () => {
+  const source = 'root = Col([Chart("bar", [{类别:"动态", 优化前:475.57, 优化后:67.18}], "类别", ["优化前","优化后"], "number", null, false, 180)])'
+  const code = prepareOpenUISource(source)
+  const page = await pageFor(code)
+  try {
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(([code, theme]) => window.show(code, false, theme), [code, theme])
+      await page.locator(`#block[data-theme="${theme}"] .iui-chart-plot path`).first().waitFor()
+      assert.equal(await page.locator('.iui-chart-category').textContent(), '动态')
+      const bars = page.locator('.iui-chart-plot path[fill]')
+      const heights = await bars.evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect().height))
+      assert.equal(heights.length, 2)
+      assert.ok(heights[1] > 0 && Math.abs(heights[0] / heights[1] - 475.57 / 67.18) < 0.01)
+      await bars.first().hover()
+      await page.locator('.iui-chart-tooltip').waitFor()
+      assert.deepEqual(await page.locator('.iui-chart-tooltip b').allTextContents(), ['475.57', '67.18'])
+      await page.mouse.move(0, 0)
+    }
+  } finally {
+    await page.close()
+  }
+})
+
 test('charts retain finite geometry for extreme values and expose unrepresentable stacked totals as data', async () => {
   const page = await pageFor('root = Col([])')
   const errors = []
@@ -206,12 +230,18 @@ test('charts retain finite geometry for extreme values and expose unrepresentabl
       { k: 'negative', v: -1e308 },
       { k: 'positive', v: 1e308 },
     ]
+    const invalidData = 'root = Col([Chart("bar", [{k:"bad", v:"Infinity"}, {k:"bad2", v:"-Infinity"}], "k", ["v"])])'
+    await page.evaluate(code => window.show(code), invalidData)
+    await page.getByRole('status').filter({ hasText: 'No plottable values' }).waitFor()
+    assert.equal(await page.locator('.iui-chart svg').count(), 0)
+    assert.deepEqual(await page.locator('.iui-chart tbody td').allTextContents(), ['—', '—'])
     const cases = [
       [
         'bar',
         [
           { k: 'bad', v: 'Infinity' },
           { k: 'bad2', v: '-Infinity' },
+          { k: 'valid', v: 1 },
         ],
       ],
       ['bar', extreme],

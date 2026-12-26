@@ -31,11 +31,12 @@ import root from './packages/modern-ui/src/vendor/conversation/client/skeleton/C
 import chat from './packages/modern-ui/src/vendor/chat/client/chat/ChatView.module.css';
 import assistant from './packages/modern-ui/src/vendor/chat/client/chat/AssistantMarkdown.module.css';
 import md from './packages/modern-ui/src/vendor/primitives/markdown/MarkdownText.module.css';
+function Frame({children}){return location.search==='?frame' ? <div style={{display:'contents'}}><div hidden data-conversation-content><div data-conversation-scroll/></div>{children}</div> : children}
 function Demo(){const [body,setBody]=useState(null);return <><ConversationLayoutSettings/><div id="pane" className={root.root} style={{height:600}}>
-<div ref={setBody} className={root.body} data-conversation-content><div className={root.scrollBody} data-conversation-scroll>
+<div ref={setBody} className={root.body} data-conversation-content><Frame><div className={root.scrollBody} data-conversation-scroll>
 <div className={chat.scroll}><div className={chat.column} data-column><article className={assistant.root}><div className={assistant.body}>
 <div className={md.markdown}><h2 data-heading>回答标题</h2><p data-prose>{'这是一段用来检查对话宽度与居中布局的中文长文，'.repeat(35)}</p><ul><li data-list>列表与段落使用同一列宽。</li></ul><blockquote data-quote>引用也保持在同一条阅读轴上。</blockquote></div>
-</div></article></div></div><div data-composer style={{width:'var(--dsh-composer-card-max-width)',maxWidth:'100%',margin:'0 auto'}}>输入框</div></div>
+</div></article></div></div><div data-composer style={{width:'var(--dsh-composer-card-max-width)',maxWidth:'100%',margin:'0 auto'}}>输入框</div></div></Frame>
 <ConversationWidthControls container={body} phase="active"/></div></div><div className={md.markdown} style={{width:840}}><p data-preview>独立预览仍保留自己的阅读行长。</p></div></>};
 createRoot(document.getElementById('app')).render(<Demo/>);`,
   },
@@ -90,13 +91,13 @@ async function chooseMode(page, mode) {
   assert.equal(await page.getByRole('menuitemradio', { checked: true }).count(), 1)
   await page.getByRole('menuitemradio', { name: { reading: 'Reading', standard: 'Standard', wide: 'Wide', custom: 'Custom' }[mode], exact: true }).click()
 }
-async function open() {
+async function open(search = '') {
   const context = await browser.newContext({ viewport: { width: 1520, height: 900 } })
   const page = await context.newPage()
   const failed = new Promise((_, reject) => {
     page.once('pageerror', reject)
   })
-  await page.goto(url)
+  await page.goto(url + search)
   await Promise.race([page.locator('[data-conversation-layout]').waitFor({ timeout: 10_000 }), failed])
   return { context, page }
 }
@@ -297,6 +298,28 @@ test('the temporary bar follows the composer height published on the scroll box'
       return element.parentElement.getBoundingClientRect().bottom - element.getBoundingClientRect().bottom >= 336
     })
     assert.ok((await gap()) > before)
+  } finally {
+    await context.close()
+  }
+})
+
+test('a home frame keeps sizing, composer height and wheel forwarding scoped to the current conversation', async () => {
+  const { context, page } = await open('?frame')
+  try {
+    const scroll = page.locator('[data-conversation-scroll]:visible')
+    await scroll.evaluate(element => {
+      element.style.setProperty('--dsh-composer-height', '205px')
+      element.style.paddingInlineEnd = '180px'
+      document.querySelector('#pane').style.height = '280px'
+    })
+    await page.waitForFunction(() => {
+      const style = document.querySelector('[data-conversation-layout]').style
+      return style.getPropertyValue('--dsh-composer-height') === '205px' && Number.parseFloat(style.getPropertyValue('--dsh-layout-center-offset')) <= -90
+    })
+    await chooseMode(page, 'custom')
+    await page.locator('[data-conversation-width-handle="right"]').hover()
+    await page.mouse.wheel(0, 180)
+    await page.waitForFunction(() => document.querySelector('[data-conversation-scroll]:has([data-composer])').scrollTop > 0)
   } finally {
     await context.close()
   }

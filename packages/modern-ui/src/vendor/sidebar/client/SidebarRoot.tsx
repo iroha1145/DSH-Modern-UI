@@ -7,14 +7,14 @@
  * mid-slide. At the column's actual settle the wide-only content unmounts and the upper
  * controls fade into their final rail positions, without an independent slide.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode, type Ref } from 'react'
 import clsx from 'clsx'
 import {
   FishLogo, IconCloseOutlineRegular, IconAppsAddOutlineRegular,
-  IconNewChatOutlineMedium, IconNewChatOutlineRegular, IconPanelLeftOutlineRegular,
+  IconNewChatOutlineMedium, IconNewChatOutlineRegular, IconPanelLeftOutlineRegular, IconPinFillRegular,
   isDarwinDesktop, Menu, ShortcutKeys, Toast, Tooltip, useModalLayer, writeClipboard,
 } from '@iroha1145/dsh-modern-ui/primitives'
-import type { InjectFace, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsRenderFactories, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type {
   SidebarPanelActionsOwnerProps, SidebarPanelMetadata, SidebarRootComponentProps, SidebarRootInjected, SidebarSectionOwnerProps,
 } from './contract/slots.ts'
@@ -37,6 +37,8 @@ type PanelRowProps =
   & Pick<PropsRuntime<'sidebar'>, 'usePanelInfo'>
   & Pick<InjectFace<SidebarRootInjected>, 'selectPanel' | 'trackEntryClick'>
   & PropsRenderSlots<'sidebar.panellist'>
+  & Partial<PropsRenderFactories>
+  & { unpin?: () => void; t: SidebarRootComponentProps['t'] }
 
 /** Analytics category of an official panel; other panels are never reported. */
 function officialEntry(id: string): 'plugin' | 'cron' | undefined {
@@ -45,14 +47,17 @@ function officialEntry(id: string): 'plugin' | 'cron' | undefined {
 }
 
 /** Each panel row subscribes only to its own selection state. */
-function PanelRow({ id, label, wide, usePanelInfo, selectPanel, trackEntryClick, renderSlot }: PanelRowProps) {
+function PanelRow({ id, label, wide, usePanelInfo, selectPanel, trackEntryClick, renderSlot, renderFactorySlot, unpin, t }: PanelRowProps) {
   const active = usePanelInfo(info => info.activePanelId === id)
-  return (
+  const trailing = useId()
+  const size = wide ? 17 : 18
+  const row = (
     <Tooltip label={label} delayMs={500} disabled={wide}>
       <button
         type="button"
         className={clsx(css.panelRow, active && css.panelActive)}
         aria-label={label}
+        aria-describedby={renderFactorySlot ? trailing : undefined}
         aria-current={active ? 'page' : undefined}
         onClick={() => {
           const entry = officialEntry(id)
@@ -61,15 +66,30 @@ function PanelRow({ id, label, wide, usePanelInfo, selectPanel, trackEntryClick,
         }}
       >
         <span className={css.panelGlyph} aria-hidden="true">
-          {renderSlot('sidebar.panellist', { size: wide ? 17 : 18, active }, { only: id })}
+          {renderFactorySlot ? renderFactorySlot('sidebar.panel.icon', { id, size, active })
+            : renderSlot('sidebar.panellist', { size, active }, { only: id })}
         </span>
         {wide && (
           <span className={clsx(css.panelTitle, css.wide)}>
             {label}
           </span>
         )}
+        {renderFactorySlot && <span id={trailing} className={css.panelTrailing}>
+          {renderFactorySlot('sidebar.panel.trailing', { id, wide, active })}
+        </span>}
       </button>
     </Tooltip>
+  )
+  if (!unpin) return row
+  return (
+    <div className={css.panelEntry}>
+      {row}
+      <Tooltip label={t('panels.unpinTooltip')} side="bottom" align="end" delayMs={500} portal>
+        <button type="button" className={css.panelUnpin} aria-label={t('panels.unpin', { name: label })} onClick={unpin}>
+          <IconPinFillRegular size={14} />
+        </button>
+      </Tooltip>
+    </div>
   )
 }
 
@@ -78,17 +98,17 @@ type PanelMoreMenuProps =
   & Omit<SidebarPanelActionsOwnerProps, 'onDismiss'>
   & PropsRenderSlots<'sidebar.panellist.actions'>
   & Pick<InjectFace<SidebarRootInjected>, 'trackEntryClick'>
-  & { readonly label: string }
+  & { readonly label: string; readonly triggerRef: Ref<HTMLButtonElement> }
 
 /** The panel list's More launcher: a panel-row button whose menu rows come from `sidebar.panellist.actions`. */
-function PanelMoreMenu({ wide, label, entries, onOpen, onPinnedChange, trackEntryClick, renderSlot }: PanelMoreMenuProps) {
+function PanelMoreMenu({ wide, label, entries, onOpen, onPinnedChange, trackEntryClick, renderSlot, triggerRef }: PanelMoreMenuProps) {
   const [open, setOpen] = useState(false)
   const onDismiss = (): void => { setOpen(false) }
   return (
     <Menu open={open} onClose={onDismiss} portal autoFocus className={css.moreAnchor} listClassName={css.moreMenu}
       anchor={(
         <Tooltip label={label} delayMs={500} disabled={wide}>
-          <button type="button" className={css.panelRow} aria-label={label} aria-haspopup="menu" aria-expanded={open}
+          <button type="button" ref={triggerRef} className={css.panelRow} aria-label={label} aria-haspopup="menu" aria-expanded={open}
             onClick={() => {
               trackEntryClick({ menu_name: 'more', position: 'sidebar' })
               setOpen(value => !value)
@@ -112,6 +132,8 @@ export function SidebarRoot({
   useModernViewport,
   buildVersion: installedVersion,
   sessionActions,
+  panelFactories,
+  renderFactorySlot,
   collapsed,
   width,
   startSession,
@@ -133,6 +155,7 @@ export function SidebarRoot({
   const column = useRef<HTMLDivElement>(null)
   const mobileTrigger = useRef<HTMLButtonElement>(null)
   const sidebarToggle = useRef<HTMLButtonElement>(null)
+  const moreTrigger = useRef<HTMLButtonElement>(null)
   const mobileReturnFocus = useRef<HTMLButtonElement | null>(null)
   const focusedMobileControl = useRef<HTMLElement | null>(null)
   const rememberMobileFocus = (event: FocusEvent<HTMLElement>): void => {
@@ -419,7 +442,7 @@ export function SidebarRoot({
         <nav className={css.panelList} aria-label={t('panels.label')}>
           {!(windowsCaption && !wide) && sessionRow}
 
-          {panels.filter(({ id }) => id === FIXED_PANEL_ID || !unpinned.includes(id)).map(({ id, label }) => (
+          {panels.filter(({ id }) => id === FIXED_PANEL_ID || !hasEntryActions || !unpinned.includes(id)).map(({ id, label }) => (
             <PanelRow
               key={id}
               id={id}
@@ -429,10 +452,18 @@ export function SidebarRoot({
               selectPanel={openPanel}
               trackEntryClick={trackEntryClick}
               renderSlot={renderSlot}
+              renderFactorySlot={panelFactories ? renderFactorySlot : undefined}
+              t={t}
+              unpin={panelFactories && wide && hasEntryActions && id !== FIXED_PANEL_ID ? () => {
+                // Move focus before the pin update removes the invoking row.
+                moreTrigger.current?.focus({ preventScroll: true })
+                setPinned(id, false)
+              } : undefined}
             />
           ))}
           {hasEntryActions && (
             <PanelMoreMenu
+              triggerRef={moreTrigger}
               wide={wide}
               label={t('panels.more')}
               entries={panels.filter(({ id }) => id !== FIXED_PANEL_ID)

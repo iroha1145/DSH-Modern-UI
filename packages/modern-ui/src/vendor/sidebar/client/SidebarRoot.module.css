@@ -497,6 +497,57 @@
   color: var(--primary);
 }
 
+/* A separate tab stop, never a button inside the panel launcher. */
+.panelEntry {
+  position: relative;
+  min-width: 0;
+}
+
+.panelEntry .panelRow { padding-inline-end: 40px; }
+
+.panelTrailing {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: auto;
+  pointer-events: none;
+}
+
+.panelTrailing:empty { display: none; }
+
+.collapsed .panelTrailing {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
+}
+
+.panelUnpin {
+  position: absolute;
+  inset-inline-end: 6px;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dsw-radius-lg);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .panelEntry:not(:hover):not(:focus-within) .panelUnpin {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .panelEntry:hover .panelRow:not(.panelActive),
+  .panelUnpin:hover { background: var(--hover); color: var(--ink); }
+}
+
+.panelUnpin:focus-visible,
 .newSession:focus-visible,
 .panelRow:focus-visible {
   outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));

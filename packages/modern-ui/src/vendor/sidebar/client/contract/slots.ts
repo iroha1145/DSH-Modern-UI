@@ -10,7 +10,7 @@ import type { ModernLayout } from '../../../layout/modern-layout.ts'
  * `sidebar.settings` registrant's (ui-settings), followed by optional footer
  * actions in `sidebar.footer.action`.
  */
-import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
@@ -37,6 +37,27 @@ export interface SidebarPanelIconOwnerProps {
   size: number
   /** Whether this panel is selected in the main column. */
   active: boolean
+}
+
+type PanelTrailingProps = { wide: boolean; active: boolean }
+
+// The build SDK predates the shared panel factories used by the rc.2 More menu.
+declare module '@deepseek-ai/dsh-client-ui-slots' {
+  interface SlotFactoryMap {
+    'sidebar.panel.icon': {
+      scope: 'root'
+      props: SidebarPanelIconOwnerProps & { readonly id: string }
+      children: { 'sidebar.panellist': { kind: 'list'; scope: 'root' } }
+    }
+    'sidebar.panel.trailing': {
+      scope: 'root'
+      props: PanelTrailingProps & { readonly id: string }
+      children: { 'sidebar.panellist.trailing': { kind: 'list'; scope: 'root'; inline: true } }
+    }
+  }
+  interface SlotMap {
+    'sidebar.panellist.trailing': { kind: 'list'; scope: 'root'; inline: true; owner: PanelTrailingProps }
+  }
 }
 
 /** Serializable metadata for one active global panel list registration. */
@@ -114,6 +135,8 @@ export type SidebarRootInjected = {
   buildVersion?: string | undefined
   /** The owner declared the optional New Session HOC on a supporting renderer. */
   sessionActions: boolean
+  /** Panel children live under shared factories rather than directly under the shell. */
+  panelFactories: boolean
   /**
    * Start a New Session: with a workspace, reuse-or-create its blank session
    * and open it; without one, inherit the current Session Workspace, then the
@@ -161,4 +184,4 @@ export type SidebarRootComponentProps =
     | 'sidebar.settings'
     | 'sidebar.footer.action'
   >
-  & InjectFace<SidebarRootInjected> & PropsLocale<'modern-sidebar'>
+  & PropsRenderFactories & InjectFace<SidebarRootInjected> & PropsLocale<'modern-sidebar'>

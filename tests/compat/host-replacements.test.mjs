@@ -239,3 +239,35 @@ for (const status of [0, 307, 308]) {
     })
   }
 }
+
+// DSH 0.3.0-rc.2 ships Cordis 4.2, whose contexts keep the root under `Context.root` and throw on `ctx.root`.
+test('MCP server names are reserved on the root context of either Cordis generation', async () => {
+  const rootKey = Symbol('root')
+  const reserved = new Error('stop after the reservation')
+  const releases = []
+  const contextOf = root => ({
+    get root() {
+      throw new Error('cannot get property "root" without inject')
+    },
+    [rootKey]: root,
+    effect(reserve) {
+      releases.push(reserve())
+      throw reserved
+    },
+  })
+  const config = { transport: 'streamable-http', serverName: 'root-fixture', url: 'http://127.0.0.1:9/mcp' }
+  const root = {}
+  const stopped = error => error === reserved
+  assert.equal(Context.root, undefined, 'The locked SDK predates the symbol; drop this emulation once it has it')
+  Context.root = rootKey
+  try {
+    await assert.rejects(ModernMcp.apply(contextOf(root), config), stopped)
+    await assert.rejects(ModernMcp.apply(contextOf(root), config), /already in use/)
+    await assert.rejects(ModernMcp.apply(contextOf({}), config), stopped)
+    releases[0]()
+    await assert.rejects(ModernMcp.apply(contextOf(root), config), stopped)
+  } finally {
+    delete Context.root
+    for (const release of releases) release()
+  }
+})

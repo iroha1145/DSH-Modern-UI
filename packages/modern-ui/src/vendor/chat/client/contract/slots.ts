@@ -1,10 +1,9 @@
 /**
  * Chat-owned Slot declarations and composed component props: Modern's copy of the patched rc.3
- * contract. The SlotMap, SessionStandardProps, factory and Context augmentations stay with the
- * official rc.4 declarations (`@deepseek-ai/dsh-client-ui-chat/client`, reached through the
- * official ui-tool types), so this file only exports the prop and hook types the vendored
- * implementation composes; the patch-only `conversation.chat.message.code` chain is declared in
- * `src/contracts.ts`. Dictionaries live in the `modern-chat` namespace.
+ * contract. The official rc.4 declarations (`@deepseek-ai/dsh-client-ui-chat/client`) supply the
+ * base SlotMap, SessionStandardProps, factory and Context augmentations. This file adds the newer
+ * user-message slots; `src/contracts.ts` declares the patch-only `conversation.chat.message.code`
+ * chain. Dictionaries live in the `modern-chat` namespace.
  */
 import type { RefObject } from 'react'
 import type { MessageId } from '@deepseek-ai/dsh-llm/brand'
@@ -80,6 +79,18 @@ export interface TurnTailOwnerProps {
 /** Owner currency of finalized-assistant actions. */
 export interface AssistantActionOwnerProps {
   messageId: MessageId
+}
+
+/** Chat owns these session slots in rc.2; the older build SDK does not declare them. */
+declare module '@deepseek-ai/dsh-client-ui-slots' {
+  interface SlotMap {
+    'conversation.chat.user.before': {
+      kind: 'chain'
+      scope: 'session'
+      owner: { readonly source: unknown; readonly kind: 'user' | 'steering' }
+    }
+    'conversation.chat.user-actions': { kind: 'list'; scope: 'session'; owner: { messageId: MessageId } }
+  }
 }
 
 /** Stable quota failure codes retained in the Session log; both raise the frame-wide notice. */
@@ -320,6 +331,8 @@ export interface PerformanceUsageInjected {
 
 /** Business callbacks injected into the Chat view. */
 export interface ChatViewInjected {
+  /** The Host can wrap Markdown fences in session-scoped language layers. */
+  readonly markdownFences: boolean
   /** Image preparation and failure callbacks owned by Modern's browser transfer service. */
   readonly fileDrag?: FileDragActions
   /** Dispatch one gesture to the Conversation plugin registry. */
@@ -384,7 +397,7 @@ export type ChatFlowSlotProps =
 /** Full Chat view props. */
 export type ChatViewSlotProps =
   ModernRuntime<'conversation.view'>
-  & PropsRenderSlots<'conversation.chat.flow' | 'conversation.chat.text-interaction'>
+  & PropsRenderSlots<'conversation.chat.flow' | 'conversation.chat.text-interaction' | 'conversation.chat.aside'>
   & PropsStore<ChatStore>
   & InjectFace<ChatViewInjected>
   & PropsLocale<'modern-chat'>
@@ -392,4 +405,3 @@ export type ChatViewSlotProps =
 /** Full props shared by the user and output image entries. */
 export type MessageImagesProps =
   PropsRuntime<'conversation.chat.user.images' | 'conversation.chat.message.images'> & PropsRenderFactories
-

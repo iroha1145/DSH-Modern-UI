@@ -205,13 +205,14 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   async forkSession(
     sessionId: SessionId,
     onCreated?: (childId: SessionId) => void,
-    options?: Pick<Parameters<ISessions['fork']>[0], 'allowMigration'>,
+    options?: Pick<Parameters<ISessions['fork']>[0], 'allowMigration' | 'atSeq'>,
   ): Promise<SessionId> {
     return this.sessions.fork({
       sessionId,
       increaseTitle: true,
       ...onCreated === undefined ? {} : { onCreated },
       ...options?.allowMigration === undefined ? {} : { allowMigration: options.allowMigration },
+      ...options?.atSeq === undefined ? {} : { atSeq: options.atSeq },
     })
   }
 
@@ -401,7 +402,9 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     beforeOpen?: (sessionId: SessionId) => void,
   ): void {
     signal.throwIfAborted()
-    const reference = this.sessions.retain(target, { source: 'mainView' })
+    // Newer hosts only assemble a conversation while a visible view retains this facet.
+    const view = { source: 'mainView', facets: { conversation: true } } as const
+    const reference = this.sessions.retain(target, view)
     try {
       signal.throwIfAborted()
       beforeOpen?.(reference.sessionId)
@@ -470,4 +473,3 @@ function recentWorkspace(
 }
 
 export { UiWorkspaceService }
-

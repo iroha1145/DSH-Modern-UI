@@ -48,7 +48,7 @@ export function MarkdownScope({
     [cwd, t, inherited.fileImages],
   )
   return (
-    <MarkdownDelegateProvider openFile={openWorkspaceFile} openExternalLink={openExternalLink} fileImages={fileImages}>
+    <MarkdownDelegateProvider openFile={openWorkspaceFile} openExternalLink={openExternalLink} fileImages={fileImages} renderCode={inherited.renderCode}>
       {children}
     </MarkdownDelegateProvider>
   )

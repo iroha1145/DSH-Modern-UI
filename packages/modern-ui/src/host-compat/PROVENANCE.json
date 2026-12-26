@@ -58,7 +58,7 @@
       "source": "packages/mcp/mcp-client/src/index.ts",
       "target": "mcp-client/index.ts",
       "sourceSha256": "f279bd88743ca73b0d9834915d1bb31e455e21c87f4990808cfd55b273db4d1c",
-      "targetSha256": "7e2b58077c43251c805b95481b56eaff3ed966e8a9e54abc5c6c2ba9b7917e76",
+      "targetSha256": "8c0e8d85eaa89a4594b9be937287e0f5a8b2c358bd3c5d827046886d5da3b0d7",
       "adapted": true
     },
     {

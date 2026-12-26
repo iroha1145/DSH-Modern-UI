@@ -8,8 +8,8 @@ import type {} from '../contract/toast.ts'
  * @param props - Current notice, dismissal, and the declared keyed renderer.
  * @returns The selected notice presentation, or nothing.
  */
-export function RowActionToast({ useToast, dismissToast, renderSlot }: RowToastProps) {
+export function RowActionToast({ useToast, dismissToast, toastSlot, renderSlot }: RowToastProps) {
   const notice = useToast(current => current)
   if (notice === null) return null
-  return renderSlot('modern.workspace.toast', { ...notice, dismissToast }, { entryKey: notice.kind })
+  return renderSlot(toastSlot, { ...notice, dismissToast: () => dismissToast(notice.seq) }, { entryKey: notice.kind })
 }

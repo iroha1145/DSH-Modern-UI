@@ -25,14 +25,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        host: ['0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.4', '0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5']
+        host: ['0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.4', '0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5', '0.3.0-rc.2']
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-node@v7.0.0
         with:
-          node-version: '24.22.1'
+          # The 0.3.0-rc.2 CLI requires ^24.22.3 on the Node 24 line.
+          node-version: ${{ matrix.host == '0.3.0-rc.2' && '24.22.3' || '24.22.1' }}
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Published chat contract in an independent consumer

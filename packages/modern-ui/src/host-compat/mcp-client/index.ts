@@ -14,7 +14,7 @@
  * @module @deepseek-ai/dsh-mcp-client
  */
 
-import type { Context } from '@deepseek-ai/cordis'
+import { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { scopeOf } from '@deepseek-ai/dsh-scope'
 import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
@@ -46,6 +46,12 @@ const SERVER_NAME_PATTERN = /^[A-Za-z0-9_-]{1,32}$/
  * duplicates inside one Agent remain mutually exclusive.
  */
 const activeServerNames = new WeakMap<object, Set<string>>()
+
+/** The application's root context. Cordis 4.2 (DSH 0.3.0-rc.2) keys it by a symbol, and reading `ctx.root` throws there. */
+function rootOf(ctx: Context): object {
+  const key = (Context as unknown as { readonly root?: symbol }).root
+  return key === undefined ? ctx.root : (ctx as unknown as Record<symbol, object>)[key]!
+}
 
 // ---- Config ----
 
@@ -161,7 +167,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   // Reserve the namespace next: a duplicate `serverName` fails THIS instance
   // at load with an actionable error and leaves the earlier instance intact.
   ctx.effect(() => {
-    const owner = scopeOf(ctx) ?? ctx.root
+    const owner = scopeOf(ctx) ?? rootOf(ctx)
     let names = activeServerNames.get(owner)
     if (!names) {
       names = new Set()

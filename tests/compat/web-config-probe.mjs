@@ -12,7 +12,8 @@ import { join } from 'node:path'
  * @returns {Promise<object>} the call's tool result.
  */
 async function executeTool(tools, { callId, name, arguments: args, agent, signal }) {
-  if (typeof tools.selectExecutor !== 'function') return tools.execute({ callId, name, arguments: args, ...(agent === undefined ? {} : { agent }), signal })
+  if (typeof tools.selectExecutor !== 'function' && typeof tools.setRoot !== 'function')
+    return tools.execute({ callId, name, arguments: args, ...(agent === undefined ? {} : { agent }), signal })
   const batch = await tools.execute({
     calls: [{ type: 'tool-call', id: callId, name, arguments: JSON.stringify(args) }],
     ...(agent === undefined ? {} : { agent }),
@@ -20,6 +21,9 @@ async function executeTool(tools, { callId, name, arguments: args, agent, signal
   })
   return batch.results.find(row => row.callId === callId).result
 }
+
+/** Tools a scope sees: 0.3.0-rc.2 lists definitions with `getAll` where earlier Hosts list `schemas`. */
+const toolSchemas = (tools, scope) => (typeof tools.schemas === 'function' ? tools.schemas(scope) : tools.getAll(scope))
 
 export const inject = ['configEditor', 'pluginManager', 'web', 'tools', 'workspaceController', 'sessionController', 'agents', 'commands', 'webServer']
 export function apply(ctx, config) {
@@ -81,7 +85,7 @@ export function apply(ctx, config) {
           })
           agent = ctx.agents.get(made.sessionId)
           assert.ok(agent)
-          report.schemas = ctx.tools.schemas(agent).map(row => row.name)
+          report.schemas = toolSchemas(ctx.tools, agent).map(row => row.name)
           for (const name of ['web_search', 'web_fetch']) assert.equal(report.schemas.includes(name), enabled)
           for (const name of ['read', 'write']) assert.ok(report.schemas.includes(name))
           assert.equal(

@@ -1,5 +1,5 @@
-// 0.2.2 publishes hasNonReplyProcess where 0.2.1 published compactAnswer.
-const nonReply = new Set(['0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5'])
+// 0.2.2 and 0.3.0-rc.2 publish hasNonReplyProcess where 0.2.1 published compactAnswer.
+const nonReply = new Set(['0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5', '0.3.0-rc.2'])
 export const chatContractVersions = ['0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.4', ...nonReply]
 
 export function chatContract(version) {

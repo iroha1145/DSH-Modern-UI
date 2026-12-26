@@ -27,7 +27,7 @@ import { CodeBlock } from './CodeBlock.tsx'
 import { parseFileLink } from './file-link.ts'
 import { renderTexToReact, type MathLoadLabels } from './LazyMath.tsx'
 import { LinkIconMedium, classifyLinkPath } from '../LinkIcon.tsx'
-import { useMarkdownDelegate } from './MarkdownDelegate.tsx'
+import { useMarkdownDelegate, type MarkdownDelegateFenceInfo } from './MarkdownDelegate.tsx'
 import { HoverCard } from '../HoverCard.tsx'
 import { DraggableImage } from '../DraggableImage.tsx'
 import { ImageLightbox } from '../ImageLightbox.tsx'
@@ -512,9 +512,7 @@ function codeFenceClosed(node: Md.Code, context: MarkdownRenderContext): boolean
 function renderCode(node: Md.Code, key: Key, context: MarkdownRenderContext): ReactNode {
   const language = node.lang ?? undefined
   const lang = language === undefined ? undefined : /^[\w-]+/.exec(language)?.[0]
-  if (node.value !== '' && !context.streaming && lang === 'math') {
-    return <Fragment key={key}>{renderTexToReact(`${node.value}\n`, true, context.labels.math)}</Fragment>
-  }
+  const math = node.value !== '' && !context.streaming && lang === 'math'
   // Keep the stock empty-fence DOM and synthetic display newline, including
   // when an owner declines to replace this fence.
   const fallback = node.value === '' ? (
@@ -530,10 +528,23 @@ function renderCode(node: Md.Code, key: Key, context: MarkdownRenderContext): Re
       toolbarLabels={context.labels.code.toolbarLabels}
     />
   )
-  if (context.codeRenderer === undefined) return fallback
-  return <Fragment key={key}>{context.codeRenderer({
+  const content = context.codeRenderer === undefined || math ? fallback : context.codeRenderer({
     code: node.value, lang, streaming: context.streaming, closed: codeFenceClosed(node, context), labels: context.labels.code,
-  }, fallback)}</Fragment>
+  }, fallback)
+  if (node.value === '' || lang === undefined) return <Fragment key={key}>{content}</Fragment>
+  return (
+    <MarkdownFenceSeat key={key} lang={lang} code={node.value} streaming={context.streaming} meta={node.meta ?? undefined}
+      mathLabels={context.labels.math}>{content}</MarkdownFenceSeat>
+  )
+}
+
+/** Read the delegate here so cached streaming blocks follow the current provider. A layer may intentionally return null. */
+function MarkdownFenceSeat({ lang, code, streaming, meta, children, mathLabels }: MarkdownDelegateFenceInfo & {
+  children: ReactNode; mathLabels: MathLoadLabels | undefined
+}): ReactNode {
+  const { renderCode } = useMarkdownDelegate()
+  if (renderCode !== undefined) return renderCode({ lang: lang.toLowerCase(), code, streaming, meta }, children)
+  return !streaming && lang === 'math' ? renderTexToReact(`${code}\n`, true, mathLabels) : children
 }
 
 /** A list is loose when it or any of its items is spread; every item then keeps its paragraphs. */

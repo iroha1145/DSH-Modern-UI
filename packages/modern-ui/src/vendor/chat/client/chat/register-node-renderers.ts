@@ -54,8 +54,13 @@ export function registerChatNodeRenderers(
     priority: 100,
     select: () => ({}),
   }, compat(MessageCode)))
-  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register(
-    { name: 'conversation.chat.node', key: 'user', locale: NS }, compat(UserMessageNodeView)))
+  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({
+    name: 'conversation.chat.node', key: 'user', locale: NS,
+    children: {
+      'conversation.chat.user.before': { kind: 'chain', scope: 'session' },
+      'conversation.chat.user-actions': { kind: 'list', scope: 'session' },
+    },
+  }, compat(UserMessageNodeView)))
   // Modern's steering view reads the batch boundaries its conversation owner derives.
   ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({
     name: 'conversation.chat.node', key: 'steering', locale: NS,

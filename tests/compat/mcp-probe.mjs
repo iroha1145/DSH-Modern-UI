@@ -14,7 +14,8 @@ import * as mcp from '@iroha1145/dsh-modern-ui/mcp-client'
  * @returns {Promise<object>} the call's tool result.
  */
 async function executeTool(tools, { callId, name, arguments: args, agent, signal }) {
-  if (typeof tools.selectExecutor !== 'function') return tools.execute({ callId, name, arguments: args, ...(agent === undefined ? {} : { agent }), signal })
+  if (typeof tools.selectExecutor !== 'function' && typeof tools.setRoot !== 'function')
+    return tools.execute({ callId, name, arguments: args, ...(agent === undefined ? {} : { agent }), signal })
   const batch = await tools.execute({
     calls: [{ type: 'tool-call', id: callId, name, arguments: JSON.stringify(args) }],
     ...(agent === undefined ? {} : { agent }),
@@ -22,6 +23,9 @@ async function executeTool(tools, { callId, name, arguments: args, agent, signal
   })
   return batch.results.find(row => row.callId === callId).result
 }
+
+/** Tools a scope sees: 0.3.0-rc.2 lists definitions with `getAll` where earlier Hosts list `schemas`. */
+const toolSchemas = (tools, scope) => (typeof tools.schemas === 'function' ? tools.schemas(scope) : tools.getAll(scope))
 
 export const inject = ['tools', 'webServer', 'profileContext']
 export function apply(ctx, config) {
@@ -99,7 +103,7 @@ export function apply(ctx, config) {
           }),
         )
         await attach()
-        const schemas = ctx.tools.schemas().filter(row => row.name.startsWith(prefix))
+        const schemas = toolSchemas(ctx.tools).filter(row => row.name.startsWith(prefix))
         assert.deepEqual(schemas.map(row => row.name).sort(), ['echo', 'failure', 'wait'].map(name => prefix + name).sort())
         const firstPid = (await events()).filter(row => row.event === 'start').at(-1).pid
         results.push({ name: 'discovery', passed: true, tools: schemas.map(row => row.name) })
@@ -127,7 +131,7 @@ export function apply(ctx, config) {
         await detach()
         await waitFor(() => !alive(firstPid), 'stdio process exit after unload')
         assert.equal(ctx.tools.get(prefix + 'echo'), undefined)
-        assert.equal(ctx.tools.schemas().filter(row => row.name.startsWith(prefix)).length, 0)
+        assert.equal(toolSchemas(ctx.tools).filter(row => row.name.startsWith(prefix)).length, 0)
         const calls = (await events()).filter(row => row.event === 'call').length
         const removed = await execute('echo')
         assert.equal(removed.isError, true)
@@ -135,11 +139,11 @@ export function apply(ctx, config) {
         results.push({ name: 'unload', passed: true, processExited: true, toolsRemoved: true })
         await attach()
         const secondPid = (await events()).filter(row => row.event === 'start').at(-1).pid
-        assert.equal(ctx.tools.schemas().filter(row => row.name.startsWith(prefix)).length, 3)
+        assert.equal(toolSchemas(ctx.tools).filter(row => row.name.startsWith(prefix)).length, 3)
         assert.equal((await execute('echo')).isError, false)
         await detach()
         await waitFor(() => !alive(secondPid), 'second stdio process exit')
-        assert.equal(ctx.tools.schemas().filter(row => row.name.startsWith(prefix)).length, 0)
+        assert.equal(toolSchemas(ctx.tools).filter(row => row.name.startsWith(prefix)).length, 0)
         results.push({ name: 'reload-without-duplicate-registration', passed: true })
         response.end(
           JSON.stringify({

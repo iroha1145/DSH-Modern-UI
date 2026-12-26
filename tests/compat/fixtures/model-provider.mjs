@@ -1,6 +1,6 @@
 /** Installed deterministic model/tool fixture. Every DSH service is supplied by the actual consumer Host. */
 import assert from 'node:assert/strict'
-import { appendFileSync, readFileSync } from 'node:fs'
+import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import { randomUUID } from 'node:crypto'
@@ -26,6 +26,7 @@ async function* text(text, signal, slow = false) {
 
 class CompatibilityAdapter extends LlmAdapter {
   stages = new Map()
+  panelSessions = new Set()
   constructor(ctx) { super(); this.ctx = ctx }
   providerInfo() { return { id: providerId, name: 'Compatibility local provider' } }
   async listModels() { return ['compat-balanced', 'compat-fast'].map(id => ({ provider: providerId, id, name: id, inputModalities: ['text', 'image'] })) }
@@ -38,6 +39,34 @@ class CompatibilityAdapter extends LlmAdapter {
     if (options.purpose) {
       yield* text('Compatibility ' + (JSON.stringify(options.messages).match(/COMPAT_[A-Z]+/)?.[0] ?? 'session'), options.signal)
       yield { type: 'finish', reason: { kind: 'stop' } }; return
+    }
+    if (prompt === 'COMPAT_PANEL' && !this.panelSessions.has(options.sessionId)) {
+      this.panelSessions.add(options.sessionId)
+      // Exercise the real session-owned registry without relying on a platform shell or sandbox helper.
+      this.ctx.get('jobs').start({
+        owner: options.sessionId, kind: 'compat', label: 'Panel background test',
+        run(handle) {
+          // Keep the job live until the browser observes it, even on a slow runner.
+          let cancelled = false
+          const done = (async () => {
+            handle.append('PANEL_JOB_RUNNING\n')
+            const deadline = Date.now() + 90000
+            while (!cancelled && !existsSync(process.env.COMPAT_BROWSER_REPORT + '.finish')) {
+              if (Date.now() >= deadline) return { status: 'failed', detail: 'No panel acknowledgement' }
+              await delay(100)
+            }
+            if (cancelled) return { status: 'killed' }
+            handle.append('PANEL_JOB_OK\n')
+            return { status: 'completed' }
+          })()
+          return { cancel() { cancelled = true }, done }
+        },
+      })
+      const args = { name: 'panel-test', description: 'Panel smoke test', prompt: 'Answer with OK.' }
+      const block = { type: 'tool-call', id: 'panel-' + randomUUID(), name: 'subagent', arguments: JSON.stringify(args) }
+      yield { type: 'block-start', index: 0, blockType: 'tool-call' }
+      yield { type: 'block-end', index: 0, block }
+      yield { type: 'finish', reason: { kind: 'tool-calls' } }; return
     }
     if (prompt.includes('COMPAT_STOP')) {
       yield { type: 'block-start', index: 0, blockType: 'text' }

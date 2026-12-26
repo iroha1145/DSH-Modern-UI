@@ -665,6 +665,51 @@ test('tables keep small numbers visible', () => {
   assert.deepEqual([0.001, 0.0004, 1.234567, 12000, -0.000012345].map(numberText), ['0.001', '0.0004', '1.2346', '12,000', '-1.23e-5'])
 })
 
+test('bare Chinese chart keys survive both saved replies and a closing streamed fence', async () => {
+  const code = 'root = Col([Chart("bar", [{类别:"动态", 优化前:475.57, 优化后:67.18}], "类别", ["优化前","优化后"])])'
+  for (const streaming of [false, true]) {
+    const view = await mount(streaming ? code.split('后:')[0] : code, { streaming, closed: !streaming })
+    try {
+      if (streaming) await view.update({ code, streaming: false, closed: true })
+      assert.equal(view.host.querySelector('.iui-chart-category')?.textContent, '动态')
+      assert.equal(view.host.querySelectorAll('.iui-chart-plot path[fill]').length, 2)
+      assert.deepEqual(
+        [...view.host.querySelectorAll('tbody td')].map(el => el.textContent),
+        ['475.57', '67.18'],
+      )
+    } finally {
+      await view.unmount()
+    }
+  }
+})
+
+test('Chinese data keys also work for line and pie charts', async () => {
+  const view = await mount(
+    'root = Col([Chart("line", [{组:"甲", 秒:22.741},{组:"乙", 秒:185.244}], "组", ["秒"]), Chart("pie", [{组:"甲", 秒:22.741},{组:"乙", 秒:185.244}], "组", ["秒"])])',
+  )
+  try {
+    assert.equal(view.host.querySelectorAll('.iui-chart-plot circle').length, 2)
+    assert.equal(view.host.querySelectorAll('.iui-pie path').length, 2)
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('missing chart values show a status, not an empty plot; zero and partial data are valid', async () => {
+  const view = await mount('root = Col([Chart("bar", [{k:"A",v:5}], "k", ["missing"]), Chart("bar", []), Chart("bar", [{k:"A",v:0}], "k", ["v","missing"])])')
+  try {
+    const charts = view.host.querySelectorAll('.iui-chart')
+    for (const el of [charts[0], charts[1]]) {
+      assert.equal(el.querySelector('[role="status"]')?.textContent, 'chartNoData')
+      assert.equal(el.querySelector('svg'), null)
+    }
+    assert.ok(charts[2].querySelector('svg'))
+    assert.equal(charts[2].querySelector('[role="status"]'), null)
+  } finally {
+    await view.unmount()
+  }
+})
+
 test('a stacked chart draws negative values below zero instead of flattening them', async () => {
   const view = await mount('root = Col([Chart("bar", [{k: "Q1", gain: 100, loss: -40}], "k", ["gain", "loss"], "number", null, true)])')
   // The outer segment is a path with rounded corners; its height is the span of the y coordinates it visits.
@@ -719,11 +764,13 @@ test('scatter x ticks show small decimals instead of zeros', async () => {
   await view.unmount()
 })
 
-test('charts survive coincident scatter ticks, values below 1e-20 and a scatter without a number series', async () => {
+test('charts survive coincident ticks, tiny values and a scatter without a number series', async () => {
   const view = await mount(
-    'root = Col([Chart("scatter", [{x:100, y:1}, {x:100.00000000000002, y:2}], "x", ["y"]), Chart("line", [{p:"a", v:0}, {p:"b", v:1e-25}], "p", ["v"]), Chart("scatter", [{x:10, y:"20"}], "x")])',
+    'root = Col([Chart("scatter", [{x:100, y:1}, {x:100.00000000000002, y:2}], "x", ["y"]), Chart("line", [{p:"a", v:0}, {p:"b", v:1e-25}], "p", ["v"]), Chart("scatter", [{x:10, y:"20"}], "x"), Chart("scatter", [{x:10, y:"20"}], "x", ["y"])])',
   )
   assert.equal(view.block().dataset.state, 'complete')
+  assert.equal(view.host.querySelectorAll('.iui-chart')[2].querySelector('[role="status"]').textContent, 'chartNoData')
+  assert.equal(view.host.querySelectorAll('.iui-chart')[3].querySelectorAll('circle').length, 1)
   assert.equal(view.host.querySelectorAll('.iui-chart-plot svg').length, 3)
   assert.ok(!view.host.innerHTML.includes('NaN'), 'no NaN coordinates')
   assert.ok(!view.host.innerHTML.includes('Infinity'), 'no infinite coordinates')

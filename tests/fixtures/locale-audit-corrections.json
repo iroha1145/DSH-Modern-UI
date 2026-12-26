@@ -731,6 +731,34 @@
           "status.running": {
             "before": "corriendo",
             "after": "En ejecución"
+          },
+          "toast.workspaceSessionsArchived.one": {
+            "before": null,
+            "after": "Se archivó {n} sesión"
+          },
+          "toast.workspaceSessionsArchived.other": {
+            "before": null,
+            "after": "Se archivaron {n} sesiones"
+          },
+          "toast.workspaceSessionsArchivedFilter": {
+            "before": null,
+            "after": ". Puedes "
+          },
+          "toast.workspaceSessionsActive.one": {
+            "before": null,
+            "after": "{n} sesión sigue en ejecución. Detenla e inténtalo de nuevo."
+          },
+          "toast.workspaceSessionsActive.other": {
+            "before": null,
+            "after": "{n} sesiones siguen en ejecución. Detenlas e inténtalo de nuevo."
+          },
+          "toast.workspaceSessionsArchiveFailed": {
+            "before": null,
+            "after": "No se pudo archivar. Inténtalo de nuevo más tarde."
+          },
+          "toast.readingFailed": {
+            "before": null,
+            "after": "No se pudo confirmar el estado de lectura. Inténtalo de nuevo."
           }
         },
         "fr": {
@@ -741,6 +769,34 @@
           "status.running": {
             "before": "Courir",
             "after": "En cours"
+          },
+          "toast.workspaceSessionsArchived.one": {
+            "before": null,
+            "after": "{n} session archivée"
+          },
+          "toast.workspaceSessionsArchived.other": {
+            "before": null,
+            "after": "{n} sessions archivées"
+          },
+          "toast.workspaceSessionsArchivedFilter": {
+            "before": null,
+            "after": ". Vous pouvez "
+          },
+          "toast.workspaceSessionsActive.one": {
+            "before": null,
+            "after": "{n} session est encore en cours. Arrêtez-la puis réessayez."
+          },
+          "toast.workspaceSessionsActive.other": {
+            "before": null,
+            "after": "{n} sessions sont encore en cours. Arrêtez-les puis réessayez."
+          },
+          "toast.workspaceSessionsArchiveFailed": {
+            "before": null,
+            "after": "L’archivage a échoué. Réessayez plus tard."
+          },
+          "toast.readingFailed": {
+            "before": null,
+            "after": "Impossible de confirmer le statut de lecture. Réessayez."
           }
         },
         "de": {
@@ -751,6 +807,34 @@
           "status.running": {
             "before": "Laufen",
             "after": "Wird ausgeführt"
+          },
+          "toast.workspaceSessionsArchived.one": {
+            "before": null,
+            "after": "{n} Sitzung archiviert"
+          },
+          "toast.workspaceSessionsArchived.other": {
+            "before": null,
+            "after": "{n} Sitzungen archiviert"
+          },
+          "toast.workspaceSessionsArchivedFilter": {
+            "before": null,
+            "after": ". Du kannst "
+          },
+          "toast.workspaceSessionsActive.one": {
+            "before": null,
+            "after": "{n} Sitzung läuft noch. Beende sie und versuche es erneut."
+          },
+          "toast.workspaceSessionsActive.other": {
+            "before": null,
+            "after": "{n} Sitzungen laufen noch. Beende sie und versuche es erneut."
+          },
+          "toast.workspaceSessionsArchiveFailed": {
+            "before": null,
+            "after": "Archivieren fehlgeschlagen. Versuchen Sie es später erneut."
+          },
+          "toast.readingFailed": {
+            "before": null,
+            "after": "Der Lesestatus konnte nicht bestätigt werden. Versuche es erneut."
           }
         },
         "ru": {
@@ -777,6 +861,34 @@
           "time.years": {
             "before": "{n}y",
             "after": "{n} г."
+          },
+          "toast.workspaceSessionsArchived.one": {
+            "before": null,
+            "after": "Заархивировано сеансов: {n}"
+          },
+          "toast.workspaceSessionsArchived.other": {
+            "before": null,
+            "after": "Заархивировано сеансов: {n}"
+          },
+          "toast.workspaceSessionsArchivedFilter": {
+            "before": null,
+            "after": ". Вы можете "
+          },
+          "toast.workspaceSessionsActive.one": {
+            "before": null,
+            "after": "Выполняется сеансов: {n}. Остановите их и повторите попытку."
+          },
+          "toast.workspaceSessionsActive.other": {
+            "before": null,
+            "after": "Выполняется сеансов: {n}. Остановите их и повторите попытку."
+          },
+          "toast.workspaceSessionsArchiveFailed": {
+            "before": null,
+            "after": "Не удалось заархивировать. Повторите попытку позже."
+          },
+          "toast.readingFailed": {
+            "before": null,
+            "after": "Не удалось подтвердить статус прочтения. Повторите попытку."
           }
         },
         "pt": {
@@ -791,6 +903,124 @@
           "time.years": {
             "before": "{n}s",
             "after": "{n} a"
+          },
+          "toast.workspaceSessionsArchived.one": {
+            "before": null,
+            "after": "{n} sessão arquivada"
+          },
+          "toast.workspaceSessionsArchived.other": {
+            "before": null,
+            "after": "{n} sessões arquivadas"
+          },
+          "toast.workspaceSessionsArchivedFilter": {
+            "before": null,
+            "after": ". Você pode "
+          },
+          "toast.workspaceSessionsActive.one": {
+            "before": null,
+            "after": "{n} sessão ainda está em execução. Pare-a e tente novamente."
+          },
+          "toast.workspaceSessionsActive.other": {
+            "before": null,
+            "after": "{n} sessões ainda estão em execução. Pare-as e tente novamente."
+          },
+          "toast.workspaceSessionsArchiveFailed": {
+            "before": null,
+            "after": "Não foi possível arquivar. Tente novamente mais tarde."
+          },
+          "toast.readingFailed": {
+            "before": null,
+            "after": "Não foi possível confirmar o estado de leitura. Tente novamente."
+          }
+        },
+        "zh": {
+          "toast.workspaceSessionsArchived.one": {
+            "before": null,
+            "after": "已归档 {n} 个会话"
+          },
+          "toast.workspaceSessionsArchived.other": {
+            "before": null,
+            "after": "已归档 {n} 个会话"
+          },
+          "toast.workspaceSessionsArchivedFilter": {
+            "before": null,
+            "after": "，可"
+          },
+          "toast.workspaceSessionsActive.one": {
+            "before": null,
+            "after": "有 {n} 个会话正在执行任务，请先停止后重试"
+          },
+          "toast.workspaceSessionsActive.other": {
+            "before": null,
+            "after": "有 {n} 个会话正在执行任务，请先停止后重试"
+          },
+          "toast.workspaceSessionsArchiveFailed": {
+            "before": null,
+            "after": "归档失败，请稍后重试"
+          },
+          "toast.readingFailed": {
+            "before": null,
+            "after": "未能确认阅读状态，请重试"
+          }
+        },
+        "en": {
+          "toast.workspaceSessionsArchived.one": {
+            "before": null,
+            "after": "Archived {n} session"
+          },
+          "toast.workspaceSessionsArchived.other": {
+            "before": null,
+            "after": "Archived {n} sessions"
+          },
+          "toast.workspaceSessionsArchivedFilter": {
+            "before": null,
+            "after": ". You can "
+          },
+          "toast.workspaceSessionsActive.one": {
+            "before": null,
+            "after": "{n} session is still running. Stop it and try again."
+          },
+          "toast.workspaceSessionsActive.other": {
+            "before": null,
+            "after": "{n} sessions are still running. Stop them and try again."
+          },
+          "toast.workspaceSessionsArchiveFailed": {
+            "before": null,
+            "after": "Archive failed. Try again later."
+          },
+          "toast.readingFailed": {
+            "before": null,
+            "after": "Could not confirm reading state. Try again."
+          }
+        },
+        "ja": {
+          "toast.workspaceSessionsArchived.one": {
+            "before": null,
+            "after": "{n} 件のセッションをアーカイブしました"
+          },
+          "toast.workspaceSessionsArchived.other": {
+            "before": null,
+            "after": "{n} 件のセッションをアーカイブしました"
+          },
+          "toast.workspaceSessionsArchivedFilter": {
+            "before": null,
+            "after": "。"
+          },
+          "toast.workspaceSessionsActive.one": {
+            "before": null,
+            "after": "{n} 件のセッションが実行中です。停止してからもう一度お試しください。"
+          },
+          "toast.workspaceSessionsActive.other": {
+            "before": null,
+            "after": "{n} 件のセッションが実行中です。停止してからもう一度お試しください。"
+          },
+          "toast.workspaceSessionsArchiveFailed": {
+            "before": null,
+            "after": "アーカイブに失敗しました。後でもう一度お試しください。"
+          },
+          "toast.readingFailed": {
+            "before": null,
+            "after": "既読状態を確認できませんでした。再試行してください。"
           }
         }
       }
@@ -969,6 +1199,10 @@
       },
       "changes": {
         "zh": {
+          "chartNoData": {
+            "before": null,
+            "after": "没有可绘制的数值，请检查字段名和数据。"
+          },
           "chartRangeExceeded": {
             "before": null,
             "after": "堆叠总值超出了图表的数值范围。下方显示完整数据。"
@@ -999,6 +1233,10 @@
           }
         },
         "en": {
+          "chartNoData": {
+            "before": null,
+            "after": "No plottable values. Check the field names and numeric data."
+          },
           "chartRangeExceeded": {
             "before": null,
             "after": "The stacked total is outside the chart’s numeric range. The complete data is shown below."
@@ -1029,6 +1267,10 @@
           }
         },
         "ja": {
+          "chartNoData": {
+            "before": null,
+            "after": "描画できる値がありません。項目名と数値を確認してください。"
+          },
           "chartRangeExceeded": {
             "before": null,
             "after": "積み上げの合計値がグラフの数値範囲を超えています。完全なデータを以下に表示します。"
@@ -1059,6 +1301,10 @@
           }
         },
         "de": {
+          "chartNoData": {
+            "before": null,
+            "after": "Keine darstellbaren Werte. Prüfen Sie die Feldnamen und Zahlenwerte."
+          },
           "chartRangeExceeded": {
             "before": null,
             "after": "Die gestapelte Summe liegt außerhalb des Zahlenbereichs des Diagramms. Die vollständigen Daten werden unten angezeigt."
@@ -1089,6 +1335,10 @@
           }
         },
         "es": {
+          "chartNoData": {
+            "before": null,
+            "after": "No hay valores para representar. Comprueba los nombres de los campos y los datos numéricos."
+          },
           "chartRangeExceeded": {
             "before": null,
             "after": "El total apilado está fuera del rango numérico del gráfico. Los datos completos se muestran a continuación."
@@ -1119,6 +1369,10 @@
           }
         },
         "fr": {
+          "chartNoData": {
+            "before": null,
+            "after": "Aucune valeur à tracer. Vérifiez les noms des champs et les données numériques."
+          },
           "chartRangeExceeded": {
             "before": null,
             "after": "Le total empilé dépasse la plage numérique du graphique. Les données complètes sont affichées ci-dessous."
@@ -1149,6 +1403,10 @@
           }
         },
         "ru": {
+          "chartNoData": {
+            "before": null,
+            "after": "Нет значений для построения графика. Проверьте имена полей и числовые данные."
+          },
           "chartRangeExceeded": {
             "before": null,
             "after": "Сумма значений выходит за числовой диапазон диаграммы. Полные данные приведены ниже."
@@ -1179,6 +1437,10 @@
           }
         },
         "pt": {
+          "chartNoData": {
+            "before": null,
+            "after": "Não há valores para exibir. Confira os nomes dos campos e os dados numéricos."
+          },
           "chartRangeExceeded": {
             "before": null,
             "after": "O total empilhado está fora do intervalo numérico do gráfico. Os dados completos são mostrados abaixo."

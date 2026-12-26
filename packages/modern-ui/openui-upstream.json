@@ -32,7 +32,7 @@
       "source": "src/lib/components/chart.tsx",
       "target": "src/vendor/openui/components/chart.tsx",
       "sourceSha256": "61a270bc9aa80ead37631c90ea525052f60482ff904544b7d32cbd2d0e60bef3",
-      "targetSha256": "5ada543d1e498600d645fed06455aa01061ebde1f4ab20db695911782f6213cf",
+      "targetSha256": "c7f415673f8168b103ca80cb392c02febe64dfb9368dddfb66498e86ed049de1",
       "adapted": true
     },
     {
@@ -164,7 +164,7 @@
     },
     {
       "target": "src/vendor/openui/components/ui-text.ts",
-      "targetSha256": "6307a085651d27adad92b1f401a49182c11d608e0a1fd06e582d7535d3178688",
+      "targetSha256": "a174b230dedd5633b05d5546b7182663ac97987979113ef049e0d02368ff0a83",
       "authored": true
     },
     {
@@ -225,7 +225,7 @@
     },
     {
       "target": "src/vendor/openui/system-prompt.generated.ts",
-      "targetSha256": "659bf83ca11601fb1784be9e9792ad75c82e910afe4835ef2691f0f67c11a5ca",
+      "targetSha256": "d1882373bc56da7b6b1487442b4e953d176a731d2fcbd97cdfbbbd2af3046f7d",
       "authored": true
     }
   ]
