@@ -15,7 +15,7 @@ import type { QuestionDraftAnswer, QuestionDraftProgress } from './draft-types.t
 import type { FoldLabels, TextDisclosureLabels } from '../../presentation-parity.ts'
 type QuestionCardSnapshot = ReturnType<PendingQuestion['snapshot']> & {
   /**
-   * Host-enforced expiry of a blocking request, published from 0.3.0-rc.5 on; the build SDK predates it.
+   * Host-enforced expiry of a blocking request, published from 0.3.0-rc.3 on; the build SDK predates it.
    * Only the Host can cancel or expire it, and `hold` asks the Host to disable it for good.
    */
   readonly autoReject?: { readonly remainingMs: number; readonly hold: () => void }
@@ -156,7 +156,7 @@ export function QuestionPresentation({ matched, ...props }: QuestionPresentation
   return <QuestionFlow key={matched.key} pending={matched} {...props} />
 }
 
-/** Owned by the official `question` dictionaries since 0.3.0-rc.5, the first release that publishes `autoReject`. */
+/** Owned by the official `question` dictionaries since 0.3.0-rc.3, the first release that publishes `autoReject`. */
 const REJECT_COUNTDOWN = 'wait.rejectCountdown' as Parameters<QuestionComposerProps['t']>[0]
 
 type QuestionFlowProps =

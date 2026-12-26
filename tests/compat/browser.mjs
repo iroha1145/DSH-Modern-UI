@@ -460,15 +460,19 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
       const unusedResource =
         failure?.errorText === 'net::ERR_ABORTED' &&
         ['/sidebar/bundle/editor.js', '/sidebar/api/changes.ops', '/api/dsh-context/facts'].includes(target.pathname)
+      // dsh-context shows a promotional logo from this public CDN, which refuses some networks (GitHub runners among them).
+      const communityLogo = request.url() === 'https://cdn.simpleicons.org/deepseek'
       report.failedRequests.push({
         url: request.url(),
         failure,
-        expected: restart || unusedResource,
+        expected: restart || unusedResource || communityLogo,
         reason: restart
           ? 'The browser was connected to the deliberately stopped Host'
           : unusedResource
             ? 'The browser cancelled an unused community resource after navigation'
-            : 'Unexpected request failure',
+            : communityLogo
+              ? 'A public CDN refused the logo that dsh-context loads from it'
+              : 'Unexpected request failure',
       })
     })
     view.on('response', response => {

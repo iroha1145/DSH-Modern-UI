@@ -23,7 +23,7 @@ describe.each([
   ['bash', '/work'],
   ['pwsh', 'C:\\work'],
 ])('%s results', (name, cwd) => {
-  // 0.3.0-rc.5 lets the model omit `description`; before it only persistent shells ran without one.
+  // The model may omit `description` (Bash from 0.3.0-rc.4, PowerShell from rc.5); before that only persistent shells did.
   it('treats a call without a description as one-shot once its result records a cwd', () => {
     const block = settled(name, { command: 'exit 3' }, 'failed\n[exit code: 3]', { meta: { cwd } })
     expect(terminalCardModel(block)?.card).toMatchObject({ cwd, output: 'failed', exitCode: 3 })

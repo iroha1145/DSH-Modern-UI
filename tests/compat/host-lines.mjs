@@ -11,7 +11,7 @@ export const isV030Host = version => version !== undefined && satisfiesRange(ver
  * Whether a Host can expire a blocking question by itself (`timeoutMs`, announced to the card as `autoReject`).
  * @param {string | undefined} version - official release version.
  */
-export const hasQuestionDeadline = version => version !== undefined && satisfiesRange(version, '>=0.3.0-rc.5 <0.3.1-0')
+export const hasQuestionDeadline = version => version !== undefined && satisfiesRange(version, '>=0.3.0-rc.3 <0.3.1-0')
 
 /**
  * Community plugins the suite installs beside Modern UI on a host that is not verified yet. The 0.3.0 line runs
