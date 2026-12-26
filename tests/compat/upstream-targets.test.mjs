@@ -55,8 +55,8 @@ test.each([
   },
   {
     name: 'selects the newest admitted prerelease, release and future release separately',
-    versions: ['0.3.0-alpha.1', '0.2.2-rc.9', '0.2.2-alpha.3', '0.3.0', '0.2.2', '0.2.2-rc.10'],
-    expected: ['0.2.2-rc.10', '0.2.2', '0.3.0'],
+    versions: ['0.3.0-alpha.1', '0.2.2-rc.9', '0.2.2-alpha.3', '0.4.0', '0.2.2', '0.2.2-rc.10'],
+    expected: ['0.2.2-rc.10', '0.2.2', '0.4.0'],
   },
   {
     name: 'retires an older out-of-range prerelease after an admitted stable release',

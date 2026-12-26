@@ -49,7 +49,10 @@ export function installPresentationParity(ctx: Context): void {
       return ctx.slots.register(
         {
           name: 'conversation.composer',
-          priority: -100,
+          // Directly ahead of the official question entry and behind every entry it yields to: the chain
+          // takes the lowest matching priority, and Computer Use renders its application approval and
+          // first-use notice, which are questions too, at -1.
+          priority: (source.options.priority ?? 0) - 0.5,
           locale: 'question',
           store: source.store as QuestionDraftStore,
           select: owner => {

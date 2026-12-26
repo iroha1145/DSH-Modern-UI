@@ -6,7 +6,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import * as hostPrimitives from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { MarkdownDelegateFenceInfo } from '../../../primitives/markdown/MarkdownDelegate.tsx'
-import { hostReleaseVersion, isRc2Host } from '../../../../host-contract.ts'
+import { hostReleaseVersion, isV030Host } from '../../../../host-contract.ts'
 import type { ChatViewSlotProps } from '../contract/slots.ts'
 import { NS } from '../locale.ts'
 import { markdownLabels } from '../markdown-labels.ts'
@@ -32,9 +32,9 @@ export function markdownFenceRenderer(renderSlot: ChatViewSlotProps['renderSlot'
   return (fence: MarkdownDelegateFenceInfo, children: ReactNode) => render(fenceSlot, fence, { entryKey: fence.lang, children })
 }
 
-/** Only the rc.2 renderer accepts language-keyed HOC registrations. */
+/** Only the 0.3.0 renderer accepts language-keyed HOC registrations. */
 export function registerMarkdownFences(ctx: Context): boolean {
-  if (!isRc2Host(hostReleaseVersion(ctx))) return false
+  if (!isV030Host(hostReleaseVersion(ctx))) return false
   const { FenceCodeBlock, FenceMathBlock } = hostPrimitives as typeof hostPrimitives & {
     FenceCodeBlock: ComponentType<{ lang: string; code: string; streaming: boolean; labels: MarkdownCodeLabels; diff: boolean }>
     FenceMathBlock: ComponentType<{ code: string }>

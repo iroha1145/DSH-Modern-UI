@@ -7,6 +7,7 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 import { officialCommand, startHost } from './host.mjs'
+import { communityCandidate } from './host-lines.mjs'
 import { prepareMcpFixture, runMcpChecks, mcpFixtureName } from './mcp.e2e.mjs'
 import { prepareLifecycleFixture, runLifecycleChecks } from './lifecycle.e2e.mjs'
 import { PROBE as lifecycleFixtureName } from './fixtures/lifecycle/protocol.mjs'
@@ -127,10 +128,10 @@ for (const version of versions) {
       ])
       if (result.hostStatus === 'verified') await main(['community', '--root', program])
       else {
-        // Users of an unverified host get no community plugins; the canary tries the default host's set
-        // as the candidate combination, so a pass is evidence for recording it in verifiedHosts.
+        // Users of an unverified host get no community plugins; the canary tries a candidate combination,
+        // so a pass is evidence for recording it in verifiedHosts.
         const candidate = path.join(consumer, 'community-candidate.json')
-        result.communityCandidate = getHostCompatibility(defaultHostVersion).communityPlugins
+        result.communityCandidate = communityCandidate(version, getHostCompatibility(defaultHostVersion).communityPlugins)
         await save(candidate, { plugins: result.communityCandidate })
         await main(['community', '--root', program, '--manifest', candidate])
       }

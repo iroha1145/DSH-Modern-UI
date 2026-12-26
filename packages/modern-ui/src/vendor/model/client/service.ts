@@ -6,7 +6,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { SessionBinding } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { ModelSelection } from '@deepseek-ai/dsh-api-session-controller/types'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
-import { hostReleaseVersion, isRc2Host } from '../../../host-contract.ts'
+import { hostReleaseVersion, isV030Host } from '../../../host-contract.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { WeakMapWithValues } from '@deepseek-ai/dsh-util-values'
 import { ModelCatalogDirectory, refreshOnModelsUpdated } from './catalog.ts'
@@ -23,7 +23,7 @@ export function modelRoute(ctx: Context, sessionId: SessionId) {
     kind: 'session' as const,
     select: (selection: ModelSelection) => ctx.remote.session.selectModel({ sessionId, ...selection }),
   }
-  if (address.mode !== 'continuable' || !isRc2Host(hostReleaseVersion(ctx))) return undefined
+  if (address.mode !== 'continuable' || !isV030Host(hostReleaseVersion(ctx))) return undefined
   const children = ctx.get('remote.subagents') as {
     selectModelByUser(request: ModelSelection & { childSessionId: SessionId }): Promise<RemoteResult<unknown>>
   } | undefined

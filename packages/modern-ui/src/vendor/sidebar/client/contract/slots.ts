@@ -41,7 +41,7 @@ export interface SidebarPanelIconOwnerProps {
 
 type PanelTrailingProps = { wide: boolean; active: boolean }
 
-// The build SDK predates the shared panel factories used by the rc.2 More menu.
+// The build SDK predates the shared panel factories used by the 0.3.0 More menu.
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface SlotFactoryMap {
     'sidebar.panel.icon': {

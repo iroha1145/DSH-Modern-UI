@@ -21,7 +21,12 @@ window.__ModuleLoader__.load({ id: 'modern-compat-browser-fixture', factory: req
     ctx.slots.inject('tool.call.toolview', () => ctx.slots.register({ name: 'tool.call.toolview', key: 'compat_echo', priority: -10 },
       props => React.createElement('div', { 'data-compat-specific-tool': props.phase }, props.phase === 'result'
         ? props.block.content.filter(block => block.type === 'text').map(block => block.text).join('\n') : 'Compatibility tool running')))
-    if (ctx.modules.manifest.release?.version === '0.3.0-rc.2') {
+    // Another plugin's own card for one of its questions, at the priority official Computer Use registers its cards.
+    ctx.slots.inject('conversation.composer', () => ctx.slots.register({ name: 'conversation.composer', priority: -1,
+      select: ({ pendingInteraction }) => pendingInteraction?.kind === 'question' && pendingInteraction.questions[0]?.id === 'compat-owned' ? pendingInteraction : null },
+    ({ matched }) => React.createElement('button', { type: 'button', 'data-compat-owned-question': '',
+      onClick: () => { void matched.answer({ answers: [{ id: 'compat-owned', selected: ['Keep'] }] }) } }, matched.questions[0].question)))
+    if (/^0\.3\.0(?:-rc\.(?:[2-9]|\d{2,}))?$/.test(ctx.modules.manifest.release?.version ?? '')) {
       ctx.slots.inject('conversation.hero.frame', () => ctx.slots.register({ name: 'conversation.hero.frame', id: 'compat-home' },
         ({ hero, children }) => React.createElement(React.Fragment, null,
           React.createElement('span', { hidden: true, 'data-compat-home': String(hero) }), children)))

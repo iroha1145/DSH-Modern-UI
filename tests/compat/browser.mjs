@@ -9,6 +9,7 @@ import { promisify } from 'node:util'
 import { setTimeout as delay } from 'node:timers/promises'
 import { crc32, deflateSync } from 'node:zlib'
 import { providerId, firstAnswer, laterAnswer } from './fixtures/scenario.mjs'
+import { hasQuestionDeadline, isV030Host } from './host-lines.mjs'
 import { checkSessionPanel } from './session-panel.mjs'
 import { packFixture } from './pack-fixture.mjs'
 
@@ -165,11 +166,12 @@ export async function captureWindow(page, filename) {
 
 export async function runBrowserChecks({ state, output, executablePath, checkHost, application }) {
   assert.ok(state?.cli && state?.node && state?.home && state?.profile, 'Pass an actually installed state')
+  const v030 = isV030Host(state.officialSource?.version)
   // The optional import plugin is bundled with the official CLI since 0.2.2-rc.3.
   // The isolated Windows rc.5 desktop also ships it. The ordinary npm path leaves it off.
   const checkImport = application
     ? process.platform === 'win32' && state.officialSource?.version === '0.2.2-rc.5'
-    : ['0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5', '0.3.0-rc.2'].includes(state.officialSource?.version)
+    : v030 || ['0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5'].includes(state.officialSource?.version)
   const hostShipsDatedModelLabel = (() => {
     try {
       createRequire(state.cli).resolve('@deepseek-ai/dsh-client-ui-deepseek-model-label-1017/package.json')
@@ -413,9 +415,14 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
     await input().fill(text)
     await input().press('Enter')
   }
+  // A fresh home shows the preview notice once, at some point after the first paint; a reused home never does.
   const acceptWelcome = async () => {
     const button = page.getByRole('button', { name: /^(继续|Continue)$/ })
-    if (await button.count()) await button.click({ timeout: 15000 })
+    const shown = await button.waitFor({ timeout: 10_000 }).then(
+      () => true,
+      () => false,
+    )
+    if (shown) await button.click({ timeout: 15000 })
   }
   const settings = async () => {
     // Desktop's window menu owns the keyboard shortcuts; open settings the way its users do.
@@ -450,7 +457,9 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
       const target = new URL(request.url())
       const failure = request.failure()
       const restart = retiredOrigins.has(target.origin) || retiredPages.has(view)
-      const unusedResource = failure?.errorText === 'net::ERR_ABORTED' && ['/sidebar/bundle/editor.js', '/sidebar/api/changes.ops'].includes(target.pathname)
+      const unusedResource =
+        failure?.errorText === 'net::ERR_ABORTED' &&
+        ['/sidebar/bundle/editor.js', '/sidebar/api/changes.ops', '/api/dsh-context/facts'].includes(target.pathname)
       report.failedRequests.push({
         url: request.url(),
         failure,
@@ -592,7 +601,7 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
     if (checkImport) {
       await check('official-import-session-action', async () => {
         // 0.3.0-rc.2 moved the official entry from beside "New session" to General settings > Data.
-        const inSettings = state.officialSource?.version === '0.3.0-rc.2'
+        const inSettings = v030
         const sidebarTrigger = page.getByRole('button', { name: /^(导入 DeepSeek 会话|Import DeepSeek chats)$/ })
         if (inSettings) {
           assert.equal(await sidebarTrigger.count(), 0)
@@ -638,7 +647,7 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
       return { datedOfficialLabel: hostShipsDatedModelLabel, entries: runtime.slots['conversation.input.model.label'] }
     })
     await check('official-plan-action', async () => {
-      if (state.officialSource?.version === '0.3.0-rc.2') await page.locator('[data-compat-home="true"]').waitFor({ state: 'attached' })
+      if (v030) await page.locator('[data-compat-home="true"]').waitFor({ state: 'attached' })
       await send('/plan on')
       const chip = page.getByRole('button', { name: /计划模式已开启|Plan mode on/ })
       await chip.waitFor()
@@ -649,7 +658,7 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
       await send('COMPAT_FLOW')
       await page.getByText('COMPAT_LATER_ANSWER', { exact: true }).waitFor({ timeout: 30000 })
       const process = await completedTurnProcess(page, 'COMPAT_FLOW')
-      if (state.officialSource?.version === '0.3.0-rc.2') await checkUserAndPanelExtensions(page)
+      if (v030) await checkUserAndPanelExtensions(page)
       await page.waitForTimeout(800)
       // A just-closed Turn can still settle (more slowly inside Desktop) and fold again; expand until it stays open.
       for (let at = 0; at < 10 && (await process.getAttribute('aria-expanded')) !== 'true'; at++) {
@@ -672,7 +681,7 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
       if ((await process.getAttribute('aria-expanded')) === 'true') await process.click()
       await page.getByText('COMPAT_FIRST_ANSWER', { exact: true }).waitFor({ state: 'visible' })
       await page.getByText('COMPAT_LATER_ANSWER', { exact: true }).waitFor({ state: 'visible' })
-      if (state.officialSource?.version === '0.3.0-rc.2') await checkConversationExtensions(page)
+      if (v030) await checkConversationExtensions(page)
       await page.locator('[data-compat-specific-tool="result"]').waitFor({ state: 'hidden' })
       await page.getByText('COMPAT_TOOL_PROGRESS', { exact: true }).waitFor({ state: 'hidden' })
       assert.equal(await page.locator('[data-compat-specific-tool="result"]').isVisible(), false)
@@ -748,7 +757,7 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
         assert.equal(await readFile(path.join(workspace, 'compat-note.txt'), 'utf8'), 'COMPAT_SIDEBAR_SAVED\n')
         await page.getByRole('button', { name: /^(收起右侧边栏|Collapse right sidebar)$/ }).click()
         await page.getByRole('button', { name: 'Open compatibility guide', exact: true }).click()
-        const markdown = page.locator('.nArs4W_editorMd:visible')
+        const markdown = page.locator('[class*="_editorMd"]:visible')
         await markdown.getByRole('heading', { name: 'Compatibility guide' }).waitFor()
         const fold = markdown.locator('[data-modern-community-fold]').first()
         await fold.click()
@@ -842,12 +851,41 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
       assert.equal(owner.draggable, 'true', JSON.stringify(owner))
       return { ...decoded, ...owner }
     })
-    if (state.officialSource?.version === '0.3.0-rc.2') {
+    if (v030) {
       await check('host-session-panel', async () => {
         await send('COMPAT_PANEL')
         await checkSessionPanel(page, () => writeFile(events + '.finish', ''), screen)
       })
     }
+    await check('question-card-ownership-and-host-deadline', async () => {
+      // A resting pointer counts as attention once a card appears under it, so park it away from the composer.
+      await page.mouse.move(2, 2)
+      await send('COMPAT_QUESTION')
+      // Another plugin's card for its own question must not be covered by the Modern card.
+      await page.locator('[data-compat-owned-question]').press('Enter')
+      const card = text => page.locator('[data-question-key]').filter({ hasText: text })
+      if (hasQuestionDeadline(state.officialSource?.version)) {
+        const countdown = /\d+ 秒后超时拒绝|Rejecting in \d+s/
+        const unattended = card('COMPAT_UNATTENDED_QUESTION')
+        await unattended.getByText(countdown).waitFor()
+        await screen('question-deadline')
+        const attended = card('COMPAT_ATTENDED_QUESTION')
+        await attended.getByText(countdown).waitFor()
+        await attended.hover()
+        await attended.getByText(countdown).waitFor({ state: 'hidden' })
+        // Well past the original deadline the question still waits for its answer.
+        await delay(6500)
+        await attended.getByText('Discard', { exact: true }).click()
+        await attended.getByRole('button', { name: /^(提交|Submit)$/ }).click()
+      }
+      await page.getByText('COMPAT_QUESTIONS_SETTLED', { exact: true }).waitFor({ timeout: 30000 })
+      const { outcomes } = (await evidence()).events.find(row => row.kind === 'question-outcomes')
+      assert.deepEqual(outcomes, {
+        owned: { selected: ['Keep'] },
+        ...(hasQuestionDeadline(state.officialSource?.version) && { expired: { code: 'ASK_TIMED_OUT' }, held: { selected: ['Discard'] } }),
+      })
+      return outcomes
+    })
     await check('real-stream-stop-cancellation', async () => {
       await send('COMPAT_STOP')
       await page

@@ -68,6 +68,22 @@ class CompatibilityAdapter extends LlmAdapter {
       yield { type: 'block-end', index: 0, block }
       yield { type: 'finish', reason: { kind: 'tool-calls' } }; return
     }
+    if (prompt === 'COMPAT_QUESTION') {
+      const agent = this.ctx.agents.get(options.sessionId)
+      const questions = this.ctx.get('userQuestions')
+      const ask = (id, question, deadline) => questions.ask({ agent, signal: options.signal, ...deadline,
+        questions: [{ id, question, options: [{ label: 'Keep' }, { label: 'Discard' }] }] })
+        .then(({ answers }) => ({ selected: answers[0].selected }), error => ({ code: error.code }))
+      const outcomes = { owned: await ask('compat-owned', 'COMPAT_OWNED_QUESTION') }
+      // The Host-enforced deadline arrived together with its hold method.
+      if (typeof questions.holdTimeout === 'function') {
+        outcomes.expired = await ask('compat-expired', 'COMPAT_UNATTENDED_QUESTION', { timeoutMs: 4000 })
+        outcomes.held = await ask('compat-held', 'COMPAT_ATTENDED_QUESTION', { timeoutMs: 6000 })
+      }
+      record({ kind: 'question-outcomes', outcomes })
+      yield* text('COMPAT_QUESTIONS_SETTLED', options.signal)
+      yield { type: 'finish', reason: { kind: 'stop' } }; return
+    }
     if (prompt.includes('COMPAT_STOP')) {
       yield { type: 'block-start', index: 0, blockType: 'text' }
       yield { type: 'text-delta', index: 0, text: 'COMPAT_STOP_STREAMING' }
