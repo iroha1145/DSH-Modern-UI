@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -55,7 +56,8 @@ export async function checkFailedUpgrade(state, output) {
     failure = error
   }
   assert.ok(failure, 'The deliberately invalid plugin must not become selected')
-  assert.equal(await readFile(marker, 'utf8'), 'actual staged activation', 'A network or setup error is not the intended failure test')
+  if (!existsSync(marker)) throw new Error(`The install failed before the staged activation: ${failure.message}`, { cause: failure })
+  assert.equal(await readFile(marker, 'utf8'), 'actual staged activation')
   assert.deepEqual(await readFile(path.join(state.root, 'current.json')), selected)
   assert.deepEqual(await snapshot(profile, { excludeNodeModules: true }), originalProfile)
   assert.deepEqual((await readdir(path.join(state.root, 'versions'))).sort(), generations)
