@@ -15,7 +15,7 @@ export const hasQuestionDeadline = version => version !== undefined && satisfies
 
 /**
  * Community plugins the suite installs beside Modern UI on a host that is not verified yet. The 0.3.0 line runs
- * React 19, which the default host's set predates, so it gets the releases that declare support for it.
+ * React 19, which the default host's set predates, so it gets the newest releases whose peer ranges cover rc.2 to rc.5.
  * @param {string} version - official release version under test.
  * @param {readonly object[]} defaults - the default host's recorded set.
  * @returns {readonly object[]} exact packages to install as the candidate combination.
@@ -25,9 +25,9 @@ export const communityCandidate = (version, defaults) => (isV030Host(version) ? 
 const v030Community = [
   {
     name: 'dsh-context',
-    version: '0.100.1',
-    url: 'https://registry.npmjs.org/dsh-context/-/dsh-context-0.100.1.tgz',
-    integrity: 'sha512-bJyMJsG9acc3DE+J2UR/S0uU0a6lbWyCFqaJGTXDHGN2RhW63+c/+wP0vLKdR4AWlEETAFq4QTmQMJAjRlHsiA==',
+    version: '0.99.1',
+    url: 'https://registry.npmjs.org/dsh-context/-/dsh-context-0.99.1.tgz',
+    integrity: 'sha512-aOPuMEx6/5+zjrdy4pmShmFkrh1w/gSKUBAbSP/CialCPobxZAaNfJWichBC33Iu6CozaWrFSkTMbvLr6qMFwQ==',
   },
   {
     name: 'dsh-better-sidebar',
