@@ -98,6 +98,7 @@ const compiledResult = await build({
     resolveDir: repo,
     contents: `
     export {QuestionPresentation} from './packages/modern-ui/src/vendor/questions/QuestionFlow.tsx';
+    export {installPresentationParity} from './packages/modern-ui/src/presentation-parity.ts';
     export {WorkspaceBrowser, FlatList, SessionTree} from './packages/modern-ui/src/vendor/workspace/client/rows/WorkspaceBrowser.tsx';
     export {SessionRenameDialog} from './packages/modern-ui/src/vendor/workspace/client/session-actions/RenameSession.tsx';
     export {UiWorkspaceService} from './packages/modern-ui/src/vendor/workspace/client/navigation.ts';
@@ -169,6 +170,7 @@ compiled.paths = Module._nodeModulePaths(repo)
 compiled._compile(compiledResult.outputFiles[0].text, compiled.filename)
 const {
   QuestionPresentation,
+  installPresentationParity,
   WorkspaceBrowser,
   FlatList,
   SessionTree,
@@ -318,6 +320,84 @@ test('a superseded waterfall result cannot unlock a newer continued RPC submissi
   } finally {
     await view.close()
   }
+})
+
+test('a Host deadline counts down until the reader attends to the question, and never by its own focus', async () => {
+  // The locked SDK predates `autoReject` (0.3.0-rc.5), so publish it beside the installed card's snapshot.
+  const pending = new PendingQuestion('session', [{ id: 'q', question: 'Continue?' }], 'call')
+  pending.attachWaterfall(createWaterfallRequest(undefined, undefined, () => {}).channel)
+  const holds = []
+  const deadline = createSnapshotStore({ remainingMs: 41_200, hold: () => holds.push('hold') })
+  const props = {
+    ...questionProps(pending),
+    t: (name, values) => (values ? `${name} ${JSON.stringify(values)}` : name),
+    useQuestionCard: (_key, select) => {
+      const autoReject = React.useSyncExternalStore(deadline.subscribe, deadline.getSnapshot)
+      const snapshot = React.useSyncExternalStore(pending.subscribe, pending.snapshot)
+      return select(autoReject === null ? snapshot : { ...snapshot, autoReject })
+    },
+  }
+  const view = await mount(React.createElement(QuestionPresentation, props))
+  try {
+    const card = view.container.querySelector('section')
+    assert.ok(card.textContent.includes('wait.rejectCountdown {"seconds":42}'), card.textContent)
+    assert.ok(!card.textContent.includes('wait.takeTime'), 'The editable foreground wait has its own controls')
+    const field = card.querySelector('textarea')
+    assert.notEqual(document.activeElement, field)
+    assert.deepEqual(holds, [])
+    await act(async () => card.dispatchEvent(new dom.window.MouseEvent('mousemove', { bubbles: true })))
+    await act(async () => field.focus())
+    await act(async () => key(field, 'a'))
+    assert.equal(holds.length, 3)
+    await act(async () => deadline.set(null))
+    assert.ok(!card.textContent.includes('wait.rejectCountdown'))
+  } finally {
+    await view.close()
+  }
+  // Without a deadline the free-form field still takes focus on first presentation.
+  deadline.set(null)
+  const plain = await mount(React.createElement(QuestionPresentation, props))
+  try {
+    assert.equal(document.activeElement, plain.container.querySelector('textarea'))
+  } finally {
+    await plain.close()
+  }
+})
+
+test('ordinary questions use the Modern card while a more specific official question card keeps its own', () => {
+  const entries = []
+  const register = (options, component) => {
+    const entry = { options, component, ...options }
+    entries.push(entry)
+    return () => entries.splice(entries.indexOf(entry), 1)
+  }
+  const question = pending => (pending.kind === 'question' || pending.kind === 'plan-review' ? pending : null)
+  // The official registrations: Computer Use renders its approval and first-use questions ahead of the generic card.
+  register(
+    {
+      name: 'conversation.composer',
+      locale: 'question',
+      store: {},
+      select: question,
+      inject: () => ({}),
+      children: { 'conversation.plan-review.actions': {} },
+    },
+    'official question',
+  )
+  register({ name: 'conversation.composer', priority: -1, select: pending => (pending.id === 'cua-first-use' ? pending : null) }, 'computer use')
+  register({ name: 'conversation.composer', priority: -10, select: pending => (pending.kind === 'read-only' ? pending : null) }, 'read-only subagent')
+  installPresentationParity({
+    effect: run => run(),
+    locale: { register: () => () => {}, bind: () => name => name },
+    slots: { register, entries: () => entries, subscribe: () => () => {} },
+  })
+  // The chain renders the first match in ascending priority.
+  const elect = pending =>
+    entries.toSorted((a, b) => (a.options.priority ?? 0) - (b.options.priority ?? 0)).find(entry => entry.options.select(pending)).component
+  assert.equal(elect({ kind: 'question', id: 'q' }), QuestionPresentation)
+  assert.equal(elect({ kind: 'question', id: 'cua-first-use' }), 'computer use')
+  assert.equal(elect({ kind: 'plan-review' }), 'official question')
+  assert.equal(elect({ kind: 'read-only' }), 'read-only subagent')
 })
 
 function sessionList(count = 3) {

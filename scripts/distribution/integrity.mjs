@@ -13,6 +13,10 @@ export function checkIntegrity(bytes, integrity) {
 // Every launch re-verifies the whole official closure (hundreds of packages, tens of thousands of
 // files), so file reads run a bounded number at a time instead of one round trip after another.
 const HASH_CONCURRENCY = 32
+// Since 0.3.0 the official Windows computer-use helper appends to this log beside its own executable every
+// time it starts. It is runtime output, not a release file, so it says nothing about the package's
+// integrity. Nothing else under an official package may appear or change.
+const RUNTIME_LOG = /[\\/]@deepseek-ai[\\/]dsh-cua-windows[\\/]native[\\/]bin[\\/][^\\/]+[\\/]dsh-cua-windows\.log$/
 export async function snapshot(root, options = {}) {
   const files = {}
   const pending = []
@@ -22,7 +26,7 @@ export async function snapshot(root, options = {}) {
     if (stat.isDirectory()) {
       if (relative(join(root, 'node_modules'), path) === '' && options.excludeNodeModules) return
       for (const entry of (await readdir(path)).sort()) await visit(join(path, entry))
-    } else if (stat.isFile()) pending.push({ key: relative(root, path).replaceAll('\\', '/'), path, mode: stat.mode & 0o777 })
+    } else if (stat.isFile() && !RUNTIME_LOG.test(path)) pending.push({ key: relative(root, path).replaceAll('\\', '/'), path, mode: stat.mode & 0o777 })
   }
   await visit(root)
   let next = 0

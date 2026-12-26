@@ -43,7 +43,7 @@
 
 插件声明的是宿主**范围**（`compatibility.json#hostRange`，写进 `engines.dsh`、`dsh.compatibleHost` 和 `@deepseek-ai/dsh-*` peers）；范围内但没验证过的版本可以安装，安装器会打印警告。`verifiedHosts` 记录真正跑过完整兼容套件的版本。
 
-每天的 [Upstream canary](.github/workflows/upstream-canary.yml) 对 `hostRange` 内最新的未验证预发布版和正式版跑 `tests/compat/run.mjs` 与 `tests/compat/npm-install.e2e.mjs`，失败时开 issue `upstream: <版本> 兼容失败`。范围外的最新版本只有比范围内最新的已发布版本（含已验证宿主，排除 `knownBroken`）更新时才自动排进 canary：例如范围内已有 `0.2.2-rc.3` 时，不再反复检查范围外的 `0.2.2-alpha.3`，但仍会检查后续的 `0.2.3-alpha.1` 或 `0.3.0-alpha.1`。范围外版本在范围检查处立即失败，这个 issue 不是兼容结论，而是提醒按下面第 4 步评估要不要扩大 `hostRange`；扩大后再手动运行 canary（`host` 填该版本）验证。显式填写 `host` 仍可探测旧版本，不受自动筛选影响。安装器不给未验证宿主附装社区插件；canary 则把默认宿主的社区组合作为候选装上（结果 JSON 的 `communityCandidate`），通过即说明该组合可以写进新宿主的 `communityPlugins`。
+每天的 [Upstream canary](.github/workflows/upstream-canary.yml) 对 `hostRange` 内最新的未验证预发布版和正式版跑 `tests/compat/run.mjs` 与 `tests/compat/npm-install.e2e.mjs`，失败时开 issue `upstream: <版本> 兼容失败`。范围外的最新版本只有比范围内最新的已发布版本（含已验证宿主，排除 `knownBroken`）更新时才自动排进 canary：例如范围内已有 `0.2.2-rc.3` 时，不再反复检查范围外的 `0.2.2-alpha.3`，但仍会检查后续的 `0.2.3-alpha.1` 或 `0.3.0-alpha.1`。范围外版本在范围检查处立即失败，这个 issue 不是兼容结论，而是提醒按下面第 4 步评估要不要扩大 `hostRange`；扩大后再手动运行 canary（`host` 填该版本）验证。显式填写 `host` 仍可探测旧版本，不受自动筛选影响。安装器不给未验证宿主附装社区插件；canary 则装上候选社区组合：`0.3.0` 用 `tests/compat/host-lines.mjs` 里支持 React 19 的版本，其他宿主用默认宿主的组合（结果 JSON 的 `communityCandidate`），通过即说明该组合可以写进新宿主的 `communityPlugins`。
 
 canary 同时对每个宿主跑 `node scripts/vendor-drift.mjs --host <版本>`，列出 `provenance.json` 记录的上游源文件里哪些被这个版本改了（报告进步骤摘要、artifact 和失败 issue）。宿主替代插件（翻译、MCP 客户端、网页抓取、插件文档）另有一份来源清单，canary 再跑一次 `--provenance packages/modern-ui/src/host-compat/PROVENANCE.json`，报告在 artifact 的 `host-drift.md`。npm 包不带 `src/`，所以源码取自上游 GitHub tag `dsh-v<版本>` 的源码归档；`npm:` 来源取自 npm registry。报告分两段：
 
@@ -60,6 +60,6 @@ canary 同时对每个宿主跑 `node scripts/vendor-drift.mjs --host <版本>`�
    ```
 2. 在 `scripts/distribution/compatibility.json#verifiedHosts` 加一项，复制相邻宿主的结构：`platforms`（只写实际有 CI 证据的平台）、`officialSource`（`name`、`version`、`channel: "exact npm release"`、`url`、`integrity`）、`communityPlugins`（只写和该宿主一起验证过的组合）。
 3. 如果新宿主要成为默认新装版本，同时改 `defaultHostVersion`。
-4. 版本落在 `hostRange` 之外（例如 `0.3.0`）时，先确认 `compatibility.json#platformPeers` 里的 peers（`@deepseek-ai/cordis`、`@deepseek-ai/schemastery`、`react`）仍与新宿主匹配（`npm view @deepseek-ai/dsh-client-ui-slots@<版本> dependencies`），再改 `hostRange`；已知不兼容的版本写进 `knownBroken` 并注明原因。
+4. 版本落在 `hostRange` 之外（例如 `0.4.0`）时，先确认 `compatibility.json#platformPeers` 里的 peers（`@deepseek-ai/cordis`、`@deepseek-ai/schemastery`、`react`）仍与新宿主匹配（`npm view @deepseek-ai/dsh-client-ui-slots@<版本> dependencies`），再改 `hostRange`；已知不兼容的版本写进 `knownBroken` 并注明原因。
 5. `npm run build`，跑上面的回归测试（包含 `tests/compat/official-controls.mjs` 对实际官方发布 JS/CSS 的类名和结构契约检查；新宿主给某个官方样式模块换了哈希时，这项检查会一次列出缺的全部类名，按 `packages/modern-ui/src/official-controls.css` 顶部的说明，把新类名并列写进对应规则的 `:is()`），在 [`docs/compatibility.md`](docs/compatibility.md) 顶部矩阵加一行（插件版本、宿主、平台、日期）。独立消费者矩阵的 `COMPAT_TEST_DRIVER` 需同时安装 Playwright 和 TypeScript，后者只用于读取官方发布物的语法结构。
 6. 递增 `runtimeVersions.plugin` 的 patch 位（同步根 `package.json` 与 `package-lock.json`），提交后先在 main 上手动运行 [Official runtime plugin preview](.github/workflows/plugin-preview.yml)，五平台安装、隔离消费者与同一 tgz 的 `dsh plugin add` 一行安装全部通过后再打 `v<版本>` tag，由 release 工作流发布。release 工作流不等这些矩阵，tag 一推就会发布到 npm。

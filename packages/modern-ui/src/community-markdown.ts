@@ -1,8 +1,9 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 
-// dsh-better-sidebar 0.28.0: TextEditor.editorMd, in both floating and native hosts.
-const PREVIEW = ':is([data-dsh-better-sidebar], [data-dsh-native-tab-host]) .nArs4W_editorMd'
+// dsh-better-sidebar: TextEditor.editorMd, in both floating and native hosts. Its build prefixes the
+// class with a hash that changes between releases (nArs4W in 0.28.0, BI_BLW in 0.36.0).
+const PREVIEW = ':is([data-dsh-better-sidebar], [data-dsh-native-tab-host]) [class*="_editorMd"]'
 const BLOCKS = `${PREVIEW} .md-code-block`
 const BUTTON = 'data-modern-community-fold'
 const COLLAPSED = 'data-modern-community-collapsed'

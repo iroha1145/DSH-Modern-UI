@@ -29,9 +29,17 @@ export function hostReleaseVersion(ctx: Context): string | undefined {
   return typeof version === 'string' ? version : undefined
 }
 
-/** Only this 0.3 prerelease is in the compatibility matrix. */
-export function isRc2Host(version: string | undefined): boolean {
-  return version !== undefined && /^0\.3\.0-rc\.2(?:\+[-\w.]+)?$/.test(version)
+/**
+ * Whether a Host publishes the 0.3.0 client contracts: the panel and toast slots, the Host-owned
+ * model catalog and the home frame. They arrived in 0.3.0-rc.2 and are unchanged through rc.5;
+ * the earlier alpha and rc.1 are outside the declared Host range.
+ * @param version - official release version, e.g. `0.3.0-rc.5`.
+ * @returns true for 0.3.0-rc.2, its later release candidates and 0.3.0 itself.
+ */
+export function isV030Host(version: string | undefined): boolean {
+  const match = version?.match(/^0\.3\.0(?:-rc\.(\d+))?(?:\+[-\w.]+)?$/)
+  if (!match) return false
+  return match[1] === undefined || Number(match[1]) >= 2
 }
 
 /**
@@ -39,7 +47,7 @@ export function isRc2Host(version: string | undefined): boolean {
  * may not understand the slot kind at all, so gate both declaration and dispatch.
  */
 export function hostSupportsSessionActions(version: string | undefined): boolean {
-  if (isRc2Host(version)) return true
+  if (isV030Host(version)) return true
   const match = version?.match(/^0\.2\.(\d+)(?:-rc\.(\d+))?(?:\+[-\w.]+)?$/)
   if (!match) return false
   const patch = Number(match[1])

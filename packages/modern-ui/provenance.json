@@ -119,7 +119,7 @@
       "source": "packages/client/ui-chat/src/client/chat/MessageCode.tsx",
       "target": "src/vendor/chat/client/chat/MessageCode.tsx",
       "sourceSha256": "8e7eac9ae24160666c37069e9b5830a1b7c9f002cdb74bc06060d6097c3b5956",
-      "targetSha256": "64c716bc98861a8dd00f2814dba1e26078ebeccedf22c9bc7afb2da38c869aa8",
+      "targetSha256": "9354069ee1be48c61b3f4ad6204b37723a03a5aba0421c4cb0e80f0181bc0ddf",
       "adapted": true
     },
     {
@@ -203,7 +203,7 @@
       "source": "packages/client/ui-chat/src/client/contract/slots.ts",
       "target": "src/vendor/chat/client/contract/slots.ts",
       "sourceSha256": "37f685abcb155b1ed98b446ce529911395fc98efd960e57a5206d21fc2b9a594",
-      "targetSha256": "8d2b2b2052f85044d26ebfe51b9b39f6c900fcc8afb0e431522da3e730811a21",
+      "targetSha256": "0a575b62e17e234ed99e6e2c03b0b87c288926c96319890e3e96a9c80f895f81",
       "adapted": true
     },
     {
@@ -238,7 +238,7 @@
       "source": "packages/client/ui-conversation/src/client/apply.ts",
       "target": "src/vendor/conversation/client/apply.ts",
       "sourceSha256": "ea62b83128fd24a60252e8d9636c43219e9bdc171c8b88cab2be04081da34ab2",
-      "targetSha256": "3fb574c6da8a0553f54c1e10c8022127831a9b102214af853864a41fcc730847",
+      "targetSha256": "7815792b7df822f3e4cc666bb392311bc5ced4ce5529dad785a2ed755c2d6e9a",
       "adapted": true
     },
     {
@@ -1981,7 +1981,7 @@
       "source": "packages/client/ui-sidebar/src/client/contract/slots.ts",
       "target": "src/vendor/sidebar/client/contract/slots.ts",
       "sourceSha256": "b727e5c93b794f4149a77534e17702bc037cf972809008d778c924b894cf2686",
-      "targetSha256": "091f54ef26d059fd34f7743fb141b87ef2aa7402f28e5600cd8a3879f7afa932",
+      "targetSha256": "fe412de14ffed759cfa25899e866a7db588a72dfa13e4c7737f52c010f4df411",
       "adapted": true
     },
     {
@@ -2002,7 +2002,7 @@
       "source": "packages/client/ui-sidebar/src/client/index.ts",
       "target": "src/vendor/sidebar/client/index.ts",
       "sourceSha256": "81f1fea285263f877602eff044a690a18224da88e36176b55ce643c54a1fd192",
-      "targetSha256": "b36442642e37dd4567600ebe1fc9f45ef0383e6d0e7dca0e3b45ff8b04d8f464",
+      "targetSha256": "07de061c6c85f8af3c01750e5f17f6ac8e39cfc1fd7ba5100ed119d0b959aaf0",
       "adapted": true
     },
     {
@@ -2380,7 +2380,7 @@
       "source": "packages/client/ui-tool/src/client/tool/models/terminal-card-model.ts",
       "target": "src/vendor/tool/client/tool/models/terminal-card-model.ts",
       "sourceSha256": "24baaff342c95411d1b13deb6b40ff976d35c128a7d2cd2db1fb9c69058a6cfc",
-      "targetSha256": "05dce6779297647f5cb440b8cd4207ae2cc8e0013b2099041b9c320bdce8e4a5",
+      "targetSha256": "7b212136870d1b5a363d45bcd288d413c1650bb03e2ea3a1cc5c1534edf2dbc7",
       "adapted": true
     },
     {
@@ -2542,7 +2542,7 @@
       "source": "packages/client/ui-workspace/src/client/index.ts",
       "target": "src/vendor/workspace/client/index.ts",
       "sourceSha256": "4509fac9293877f1f55be3b8c58e96daffcb238847c84656237003620e202ecb",
-      "targetSha256": "449a5b00f78ef78c2c34dbe7977b3a723a66001ca0d7162b5d08707c5e93a07e",
+      "targetSha256": "baa970e013008a31b006853dc3b978d9eb7de374b3d447d9cb061b95c240f742",
       "adapted": true
     },
     {
@@ -3519,7 +3519,7 @@
       "source": "packages/client/ui-user-questions/src/client/QuestionComposer.tsx",
       "sourceSha256": "53a88b7a0034d0a460b44b08e86754710a1d3c9496e761d9b2d41798be884db1",
       "target": "src/vendor/questions/QuestionFlow.tsx",
-      "targetSha256": "6139554135b5d82f17521ac5d852153f33e659f8be275b57074cb24de2f020cd",
+      "targetSha256": "0ec906b53ced7798d22b5309db210a10f8d2d178a1df4567fdfa377056efb571",
       "adapted": true
     },
     {
@@ -3554,7 +3554,7 @@
       "source": "packages/client/ui-tool/src/client/tool/toolviews/bash-sample.tsx",
       "sourceSha256": "bd96993fca5928b8dd4f471fa61f799aff70bc215da071f156d94ffd90f942e5",
       "target": "src/vendor/tool/client/tool/toolviews/bash-sample.tsx",
-      "targetSha256": "2b2ddbd59011f54fb630fb448754345475e61592fd549f7db73c934905cf41d7",
+      "targetSha256": "2ea8fe8509978454a90715ec7b423663393c851c6e78c91f5cc62b6a67138c48",
       "adapted": true
     },
     {
@@ -3646,7 +3646,7 @@
     },
     {
       "target": "src/community-markdown.ts",
-      "targetSha256": "2f3ceb4eaa30a000b96e5d8d81b1f8180a4088dda262d3b90b9e372394fe3486",
+      "targetSha256": "9ed855a6125f0647d32a01507fd2205bc597e4995d3ba140b12b52e3a93559e7",
       "description": "Original reversible code-disclosure DOM adapter for the observed dsh-better-sidebar 0.28.0 public preview markup. No community controller, viewer, editor or library code is copied."
     },
     {
@@ -3671,7 +3671,7 @@
     },
     {
       "target": "src/presentation-parity.ts",
-      "targetSha256": "1169a3aa1f84c1e82e2f89d46b078978303042df2e3c4b0e589fc50fe1b9debd",
+      "targetSha256": "3990ad0ef7b4866815950f19abca5febb19c104b6f1cf0629adf088620092960",
       "description": "Original public presentation adapter for ordinary questions, sharing the official controller face and question draft-store handle. Plan-review and the Agent presets settings section stay official; added disclosure labels are plugin-owned eight-language copy."
     },
     {
@@ -3766,7 +3766,7 @@
     },
     {
       "target": "src/host-contract.ts",
-      "targetSha256": "176495922f7eb34a40a615cd2be55e34ed1b913494709f6839f649a3c365d67d",
+      "targetSha256": "62a62e98716f6ad48dfc0c6af4f1e9df9a820a16fe01a3aaeae034412cea7159",
       "description": "Host contract differences one build bridges across releases, chosen from the published Host release: the Session image read argument (attachment id before 0.2.2, complete reference from 0.2.2), and whether a continuable subagent's parent availability is reported at all (SessionSnapshot.subagent.parentAvailable, removed in 0.2.2-rc.2, from which on the child always takes input)."
     },
     {
@@ -4169,7 +4169,7 @@
     },
     {
       "target": "src/vendor/model/client/service.ts",
-      "targetSha256": "ef059ef09dc48833e3f8b2f913b2572c0e06291cc2b42364e660c8a5ccb34d19",
+      "targetSha256": "4b315c52580c3b1096b28019a12de665da81496d48e47875ee63f03bcae8767c",
       "sources": [
         {
           "source": "npm:@deepseek-ai/dsh-client-ui-model-selection@0.2.1-rc.4/lib/client.js",
@@ -4955,7 +4955,7 @@
     {
       "namespace": "modern-presentation",
       "target": "src/presentation-parity.ts",
-      "targetSha256": "1169a3aa1f84c1e82e2f89d46b078978303042df2e3c4b0e589fc50fe1b9debd",
+      "targetSha256": "3990ad0ef7b4866815950f19abca5febb19c104b6f1cf0629adf088620092960",
       "languages": [
         "zh",
         "en",

@@ -57,7 +57,7 @@ import { PinSessionMenuItem, PinSessionRowButton } from './session-actions/PinSe
 import { RenameSessionMenuItem, SessionRenameDialog } from './session-actions/RenameSession.tsx'
 import { RowActionToast } from './session-actions/RowActionToast.tsx'
 import { registerToasts } from './toast/register.ts'
-import { hostReleaseVersion, isRc2Host } from '../../../host-contract.ts'
+import { hostReleaseVersion, isV030Host } from '../../../host-contract.ts'
 import { SessionIdMenuItem } from './session-actions/SessionId.tsx'
 import { WorkspacePicker, WorkspacePickerFactory } from './WorkspacePicker.tsx'
 import { en, ja, es, fr, de, ru, pt, zh } from './locales.ts'
@@ -246,7 +246,7 @@ export function apply(ctx: Context): void {
       openSession(sessionId)
     },
   }
-  const toastSlot = isRc2Host(hostReleaseVersion(ctx)) ? 'workspace.toast' : 'modern.workspace.toast'
+  const toastSlot = isV030Host(hostReleaseVersion(ctx)) ? 'workspace.toast' : 'modern.workspace.toast'
   registerToasts(ctx, viewStore, toastActions, toastSlot)
   const rowToastInjected = (): RowToastInjected => ({
     hooks: { toast: rowToast },

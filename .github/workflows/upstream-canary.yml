@@ -57,7 +57,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v7.0.0
         with:
-          node-version: ${{ matrix.host == '0.3.0-rc.2' && '24.22.3' || '24.22.1' }}
+          node-version: ${{ startsWith(matrix.host, '0.2.') && '24.22.1' || '24.22.3' }}
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Vendor drift
         continue-on-error: true

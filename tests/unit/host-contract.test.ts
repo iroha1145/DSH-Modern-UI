@@ -5,6 +5,7 @@ import {
   hostReleaseVersion,
   hostReportsParentAvailability,
   hostSupportsSessionActions,
+  isV030Host,
   parentAvailability,
   readImageAttachment,
 } from '../../packages/modern-ui/src/host-contract.ts'
@@ -61,9 +62,28 @@ describe('New Session action slot', () => {
     ['0.2.3', true],
     ['0.3.0-rc.2', true],
     ['0.3.0-rc.2+build.1', true],
+    ['0.3.0-rc.5', true],
     ['0.3.0-rc.invalid', false],
   ])('only dispatches on a supporting host %s', (version, supported) => {
     expect(hostSupportsSessionActions(version)).toBe(supported)
+  })
+})
+
+describe('0.3.0 client contracts', () => {
+  it.each([
+    [undefined, false],
+    ['dev', false],
+    ['0.2.2-rc.5', false],
+    ['0.3.0-alpha.1', false],
+    ['0.3.0-rc.1', false],
+    ['0.3.0-rc.2', true],
+    ['0.3.0-rc.5', true],
+    ['0.3.0-rc.10+build.1', true],
+    ['0.3.0', true],
+    ['0.3.1-alpha.1', false],
+    ['0.4.0-alpha.2', false],
+  ])('are expected on %s: %s', (version, expected) => {
+    expect(isV030Host(version)).toBe(expected)
   })
 })
 

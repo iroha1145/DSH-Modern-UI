@@ -13,7 +13,13 @@ import { IconChevronLeftOutlineRegular } from '@deepseek-ai/dsh-client-ui-primit
 import type { QuestionAnswer, QuestionComposerProps, PendingQuestion } from '@deepseek-ai/dsh-client-ui-user-questions/client'
 import type { QuestionDraftAnswer, QuestionDraftProgress } from './draft-types.ts'
 import type { FoldLabels, TextDisclosureLabels } from '../../presentation-parity.ts'
-type QuestionCardSnapshot = ReturnType<PendingQuestion['snapshot']>
+type QuestionCardSnapshot = ReturnType<PendingQuestion['snapshot']> & {
+  /**
+   * Host-enforced expiry of a blocking request, published from 0.3.0-rc.3 on; the build SDK predates it.
+   * Only the Host can cancel or expire it, and `hold` asks the Host to disable it for good.
+   */
+  readonly autoReject?: { readonly remainingMs: number; readonly hold: () => void }
+}
 import css from './QuestionComposer.module.css'
 
 /**
@@ -150,6 +156,9 @@ export function QuestionPresentation({ matched, ...props }: QuestionPresentation
   return <QuestionFlow key={matched.key} pending={matched} {...props} />
 }
 
+/** Owned by the official `question` dictionaries since 0.3.0-rc.3, the first release that publishes `autoReject`. */
+const REJECT_COUNTDOWN = 'wait.rejectCountdown' as Parameters<QuestionComposerProps['t']>[0]
+
 type QuestionFlowProps =
   { pending: PendingQuestion; foldLabels: FoldLabels; textLabels: TextDisclosureLabels } & Pick<QuestionComposerProps, 't' | 'useStore' | 'useQuestionCard' | 'actions'>
 
@@ -193,7 +202,7 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions, foldLabe
       ? 'editing' : undefined)
   const [busy, setBusy] = useState<'answer' | 'cancel' | null>(null)
   const [error, setError] = useState<Feedback | null>(null)
-  const card = useQuestionCard(pending.key, snapshot => snapshot ?? REMOVED_CARD)
+  const card: QuestionCardSnapshot = useQuestionCard(pending.key, snapshot => snapshot ?? REMOVED_CARD)
   const canSubmit = card.channel !== 'none'
   // The answer surface freezes while a submission is in flight, and for good on
   // a review card: its call has already settled.
@@ -476,6 +485,9 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions, foldLabe
       <section
         className={clsx(css.card, minimized && css.cardMinimized)}
         aria-labelledby={questionHeadingId}
+        onMouseMove={card.autoReject?.hold}
+        onFocusCapture={card.autoReject?.hold}
+        onKeyDownCapture={card.autoReject?.hold}
       >
         <header className={css.header}>
           {(question.header !== undefined || minimized) && (
@@ -489,6 +501,11 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions, foldLabe
             </div>
           )}
           <div className={css.headerActions}>
+            {card.autoReject !== undefined && (
+              <span className={css.waitStatus}>
+                {t(REJECT_COUNTDOWN, { seconds: Math.ceil(card.autoReject.remainingMs / 1000) })}
+              </span>
+            )}
             {countdown !== undefined && card.waitState !== 'waiting' && card.waitState !== 'editing' && card.waitState !== 'continued' && (
               <span className={css.waitStatus}>
                 {t(countdown.running ? 'wait.countdown' : 'wait.paused', {
@@ -677,7 +694,8 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions, foldLabe
                     <AnswerField
                       // A missing countdown does not imply an indefinite request:
                       // a timed request can still be awaiting its claim's first frame.
-                      autoFocus={canSubmit && countdown === undefined && !locked && !focusedQuestions.current.has(index)}
+                      autoFocus={canSubmit && countdown === undefined && card.autoReject === undefined
+                        && !locked && !focusedQuestions.current.has(index)}
                       variant="block"
                       value={draft.custom}
                       labelledBy={questionHeadingId}

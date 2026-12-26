@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { isV030Host } from './host-lines.mjs'
 import { readSelectorContract, runOfficialControlsChecks } from './official-controls.mjs'
 
 assert.ok(process.env.COMPAT_BACKEND_PACKAGE, 'Set COMPAT_BACKEND_PACKAGE to the installed official DSH package.json')
@@ -24,7 +25,7 @@ async function failure(css) {
 test('all applicable controls exist in published CSS and runtime mappings, including the replacement plugin page', async () => {
   const { classes, version, structures } = await check()
   const legacy = ['pbvGtq_heading', 'pbvGtq_presetSettingsTitle']
-  if (version === '0.3.0-rc.2') {
+  if (isV030Host(version)) {
     assert.equal(classes.length, 47)
     assert.ok(legacy.every(name => !classes.includes(name)))
     assert.ok(classes.includes('X_2TxG_pageTitle') && classes.includes('X_2TxG_detailTitle'))

@@ -97,55 +97,58 @@ test('sprite parses once and preserves every symbol attribute and child', async 
   }
 })
 
-test('community folds avoid rescanning unchanged ancestors and preserve replacement and removal', async () => {
-  const { installCommunityMarkdown } = await load('community-markdown.ts')
-  const dom = new JSDOM('<!doctype html><body><section data-dsh-better-sidebar><div class="nArs4W_editorMd"></div></section><div id="chat"></div></body>')
-  const previousDocument = globalThis.document
-  globalThis.document = dom.window.document
-  const cleanups = []
-  const tick = () => new Promise(resolve => setTimeout(resolve, 0))
-  try {
-    installCommunityMarkdown({ effect: callback => cleanups.push(callback()), locale: { bind: () => key => key, subscribe: () => () => {} } })
-    const document = dom.window.document
-    const preview = document.querySelector('.nArs4W_editorMd')
-    const markup = '<div class="md-code-block"><div data-code-block-banner></div><pre data-code-block-content>code</pre></div>'
-    preview.innerHTML = markup
-    await tick()
-    const block = preview.firstElementChild
-    let button = block.querySelector('button')
-    assert.ok(button)
-    button.click()
-    assert.equal(block.querySelector('pre').hidden, true)
-    let previewScans = 0
-    const query = preview.querySelectorAll.bind(preview)
-    preview.querySelectorAll = (...args) => {
-      previewScans++
-      return query(...args)
+test.each(['nArs4W', 'BI_BLW'])(
+  'community folds in a %s sidebar build avoid rescanning unchanged ancestors and preserve replacement and removal',
+  async hash => {
+    const { installCommunityMarkdown } = await load('community-markdown.ts')
+    const dom = new JSDOM(`<!doctype html><body><section data-dsh-better-sidebar><div class="${hash}_editorMd"></div></section><div id="chat"></div></body>`)
+    const previousDocument = globalThis.document
+    globalThis.document = dom.window.document
+    const cleanups = []
+    const tick = () => new Promise(resolve => setTimeout(resolve, 0))
+    try {
+      installCommunityMarkdown({ effect: callback => cleanups.push(callback()), locale: { bind: () => key => key, subscribe: () => () => {} } })
+      const document = dom.window.document
+      const preview = document.querySelector(`.${hash}_editorMd`)
+      const markup = '<div class="md-code-block"><div data-code-block-banner></div><pre data-code-block-content>code</pre></div>'
+      preview.innerHTML = markup
+      await tick()
+      const block = preview.firstElementChild
+      let button = block.querySelector('button')
+      assert.ok(button)
+      button.click()
+      assert.equal(block.querySelector('pre').hidden, true)
+      let previewScans = 0
+      const query = preview.querySelectorAll.bind(preview)
+      preview.querySelectorAll = (...args) => {
+        previewScans++
+        return query(...args)
+      }
+      for (let index = 0; index < 20; index++) preview.append('token')
+      await tick()
+      assert.equal(previewScans, 0)
+      console.info('20 streamed text additions cause zero scans of the existing preview subtree')
+      block.querySelector('pre').replaceWith(document.createElement('pre'))
+      block.querySelector('pre').setAttribute('data-code-block-content', '')
+      await tick()
+      button = block.querySelector('button')
+      assert.equal(block.querySelectorAll('button').length, 1)
+      assert.equal(button.getAttribute('aria-expanded'), 'false')
+      const outside = document.createElement('div')
+      document.body.append(outside)
+      outside.append(block)
+      await tick()
+      assert.equal(block.querySelector('button'), null)
+      preview.append(block)
+      await tick()
+      assert.ok(block.querySelector('button'))
+      block.setAttribute('data-mermaid-processed', '')
+      await tick()
+      assert.equal(block.querySelector('button'), null)
+    } finally {
+      cleanups.reverse().forEach(cleanup => cleanup?.())
+      globalThis.document = previousDocument
+      dom.window.close()
     }
-    for (let index = 0; index < 20; index++) preview.append('token')
-    await tick()
-    assert.equal(previewScans, 0)
-    console.info('20 streamed text additions cause zero scans of the existing preview subtree')
-    block.querySelector('pre').replaceWith(document.createElement('pre'))
-    block.querySelector('pre').setAttribute('data-code-block-content', '')
-    await tick()
-    button = block.querySelector('button')
-    assert.equal(block.querySelectorAll('button').length, 1)
-    assert.equal(button.getAttribute('aria-expanded'), 'false')
-    const outside = document.createElement('div')
-    document.body.append(outside)
-    outside.append(block)
-    await tick()
-    assert.equal(block.querySelector('button'), null)
-    preview.append(block)
-    await tick()
-    assert.ok(block.querySelector('button'))
-    block.setAttribute('data-mermaid-processed', '')
-    await tick()
-    assert.equal(block.querySelector('button'), null)
-  } finally {
-    cleanups.reverse().forEach(cleanup => cleanup?.())
-    globalThis.document = previousDocument
-    dom.window.close()
-  }
-})
+  },
+)

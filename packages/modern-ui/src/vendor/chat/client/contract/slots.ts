@@ -81,7 +81,7 @@ export interface AssistantActionOwnerProps {
   messageId: MessageId
 }
 
-/** Chat owns these session slots in rc.2; the older build SDK does not declare them. */
+/** Chat owns these session slots in 0.3.0; the older build SDK does not declare them. */
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface SlotMap {
     'conversation.chat.user.before': {
