@@ -459,7 +459,8 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
       const restart = retiredOrigins.has(target.origin) || retiredPages.has(view)
       const unusedResource =
         failure?.errorText === 'net::ERR_ABORTED' &&
-        ['/sidebar/bundle/editor.js', '/sidebar/api/changes.ops', '/api/dsh-context/facts'].includes(target.pathname)
+        // dsh-context holds `watch` open until the page goes away.
+        ['/sidebar/bundle/editor.js', '/sidebar/api/changes.ops', '/api/dsh-context/facts', '/api/dsh-context/watch'].includes(target.pathname)
       // dsh-context shows a promotional logo from this public CDN, which refuses some networks (GitHub runners among them).
       const communityLogo = request.url() === 'https://cdn.simpleicons.org/deepseek'
       report.failedRequests.push({

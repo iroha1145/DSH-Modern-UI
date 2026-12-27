@@ -114,7 +114,7 @@ export async function runOfficialControlsChecks(backendPackage, options = {}) {
   const contract = readSelectorContract(readFileSync(options.cssPath ?? path.join(root, 'packages/modern-ui/src/official-controls.css'), 'utf8'))
   assert.deepEqual(
     { targets: contract.targets.length, names: contract.names.length },
-    { targets: 49, names: 92 },
+    { targets: 49, names: 93 },
     'Review and document every change to the private selector contract',
   )
 

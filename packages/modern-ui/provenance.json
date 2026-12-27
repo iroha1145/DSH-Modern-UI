@@ -3974,7 +3974,7 @@
     },
     {
       "target": "src/official-controls.css",
-      "targetSha256": "03db1a1ed6ea8fa9560c412545270fd08e9b842493dd131b1d209390e4acfca6",
+      "targetSha256": "b4242fb81c6d91beddbc1571e6097659a0d5ff98fc485a82f1f891932ccc738d",
       "sources": [
         {
           "source": "packages/client/ui-primitives/src/Button.module.css",
