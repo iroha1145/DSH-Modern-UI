@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { setTimeout as delay } from 'node:timers/promises'
 import { defaultHostVersion, getHostCompatibility } from '../../scripts/distribution/compatibility.mjs'
+import { communityCandidate } from './host-lines.mjs'
 import { captureWindow, keepPainting, runBrowserChecks } from './browser.mjs'
 
 const execute = promisify(execFile)
@@ -202,8 +203,11 @@ try {
     return { profile }
   })
   await step('community plugins with integrity', async () => {
-    // Like the canary: an unverified host gets the default host's community set as the candidate.
-    const plugins = getHostCompatibility(embedded.status === 'verified' ? embedded.version : defaultHostVersion).communityPlugins
+    // Like the canary: an unverified host gets a candidate combination.
+    const plugins =
+      embedded.status === 'verified'
+        ? getHostCompatibility(embedded.version).communityPlugins
+        : communityCandidate(embedded.version, getHostCompatibility(defaultHostVersion).communityPlugins)
     const installed = JSON.parse(await readFile(path.join(profile, 'package.json'), 'utf8')).dependencies ?? {}
     for (const row of plugins) {
       if (installed[row.name]) continue

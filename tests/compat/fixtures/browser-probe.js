@@ -26,7 +26,7 @@ window.__ModuleLoader__.load({ id: 'modern-compat-browser-fixture', factory: req
       select: ({ pendingInteraction }) => pendingInteraction?.kind === 'question' && pendingInteraction.questions[0]?.id === 'compat-owned' ? pendingInteraction : null },
     ({ matched }) => React.createElement('button', { type: 'button', 'data-compat-owned-question': '',
       onClick: () => { void matched.answer({ answers: [{ id: 'compat-owned', selected: ['Keep'] }] }) } }, matched.questions[0].question)))
-    if (/^0\.3\.0(?:-rc\.(?:[2-9]|\d{2,}))?$/.test(ctx.modules.manifest.release?.version ?? '')) {
+    if (/^0\.(?:3\.0(?:-rc\.(?:[2-9]|\d{2,}))?|4\.0(?:-rc\.\d+)?)$/.test(ctx.modules.manifest.release?.version ?? '')) {
       ctx.slots.inject('conversation.hero.frame', () => ctx.slots.register({ name: 'conversation.hero.frame', id: 'compat-home' },
         ({ hero, children }) => React.createElement(React.Fragment, null,
           React.createElement('span', { hidden: true, 'data-compat-home': String(hero) }), children)))
