@@ -58,16 +58,22 @@ export interface HeroShellProps {
   t: HeroTranslate
   /** Authorized renderer for the hero brand-mark slot. */
   renderSlot: ConversationContentProps['renderSlot']
+  /** The standalone home, whose headline text official 0.4.0 lets a plugin wrap (the signed-in account's greeting). */
+  headlineSlot?: boolean
   /** Overlay content after the stack (modals). */
   children?: ReactNode
 }
+
+// The build SDK predates HOC slots; the caller asks for this one only where the Host supports them.
+type RenderHeadline = (name: 'conversation.hero.headline', owner: object, options: { children: ReactNode }) => ReactNode
 
 /**
  * Render the hero chrome (Cloud-Monitor .page-heading style).
  * @param props - see {@link HeroShellProps}.
  * @returns the centered hero element tree.
  */
-export function HeroShell({ t, renderSlot, children }: HeroShellProps) {
+export function HeroShell({ t, renderSlot, headlineSlot = false, children }: HeroShellProps) {
+  const headline = <span>{t('hero.headline')}</span>
   return (
     <div className={css.root}>
       <div className={css.stack}>
@@ -77,7 +83,11 @@ export function HeroShell({ t, renderSlot, children }: HeroShellProps) {
             <span className={css.kickerText}>{t('hero.kicker')}</span>
             <span className={css.previewBadge}>{t('hero.preview')}</span>
           </div>
-          <h1 className={css.greetingHello}>{t('hero.headline')}</h1>
+          <h1 className={css.greetingHello}>
+            {headlineSlot
+              ? (renderSlot as typeof renderSlot & RenderHeadline)('conversation.hero.headline', {}, { children: headline })
+              : headline}
+          </h1>
           <p className={css.greetingSub}>{t('hero.description')}</p>
         </div>
         <div className={css.body}>

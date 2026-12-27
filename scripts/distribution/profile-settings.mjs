@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { lstat, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
+import { compareVersions } from './compatibility.mjs'
 
 const fields = ['models', 'prices', 'pricesUpdatedAt']
 const hash = text => createHash('sha256').update(text).digest('hex')
@@ -148,6 +149,16 @@ const HOST_REPLACEMENTS = {
   '@deepseek-ai/dsh-experimental-translator': '@iroha1145/dsh-modern-ui/translator',
   '@deepseek-ai/dsh-mcp-client': '@iroha1145/dsh-modern-ui/mcp-client',
   '@deepseek-ai/dsh-web-fetch-http': '@iroha1145/dsh-modern-ui/web-fetch-http',
+}
+
+/**
+ * The replacement for an official entry, or undefined where the official one stays. The official translator of
+ * 0.4.0 selects its model through the auxiliary model settings and renamed its configuration to match; the
+ * replacement speaks the earlier contract, so it would reject that configuration.
+ */
+function hostReplacement(name, hostVersion) {
+  if (name === '@deepseek-ai/dsh-experimental-translator' && hostVersion !== undefined && compareVersions(hostVersion, '0.4.0-alpha.1') >= 0) return undefined
+  return HOST_REPLACEMENTS[name]
 }
 
 /** Read inherited settings before the new bundle contributes its default configuration. */
@@ -868,19 +879,22 @@ export function validateUiOwnerBindings(bundleSource, effectiveSource, yaml) {
   })
 }
 
-function containsNestedHost(entry, seen = new Set()) {
+function containsNestedHost(entry, hostVersion, seen = new Set()) {
   if (seen.has(entry)) throw new Error('Cyclic effective Host configuration')
   seen.add(entry)
   const children = [...(entry.group && Array.isArray(entry.config) ? entry.config : []), ...(Array.isArray(entry.config?.plugins) ? entry.config.plugins : [])]
   const found = children.some(
-    child => child && typeof child === 'object' && ((HOST_REPLACEMENTS[child.name] && child.disabled !== true) || containsNestedHost(child, seen)),
+    child =>
+      child &&
+      typeof child === 'object' &&
+      ((hostReplacement(child.name, hostVersion) && child.disabled !== true) || containsNestedHost(child, hostVersion, seen)),
   )
   seen.delete(entry)
   return found
 }
 
 /** Select replacement plugins with normal profile rows, never module interception. */
-export function transformHostBindings(source, effectiveYaml, yaml) {
+export function transformHostBindings(source, effectiveYaml, yaml, hostVersion) {
   const schema = schemaFor(yaml)
   const patch = yaml.load(source, { schema }) ?? []
   patchRows(patch)
@@ -889,10 +903,10 @@ export function transformHostBindings(source, effectiveYaml, yaml) {
   const ids = new Set(effective.filter(entry => typeof entry.id === 'string').map(entry => entry.id))
   const replacements = []
   for (const entry of effective) {
-    if (containsNestedHost(entry)) {
+    if (containsNestedHost(entry, hostVersion)) {
       throw new Error('Nested translator/MCP composition requires an explicit reviewed profile migration')
     }
-    const replacement = HOST_REPLACEMENTS[entry.name]
+    const replacement = hostReplacement(entry.name, hostVersion)
     if (!replacement || entry.disabled === true) continue
     if (typeof entry.id !== 'string' || !entry.id) throw new Error('Host compatibility replacement requires a stable entry id')
     if (entry.disabled !== undefined && entry.disabled !== null && typeof entry.disabled !== 'boolean')
@@ -910,13 +924,13 @@ export function transformHostBindings(source, effectiveYaml, yaml) {
 }
 
 /** Apply only to a staged profile after its plugin package is installed. */
-export async function bindHostCompatibility(profile, effectiveYaml, yaml) {
+export async function bindHostCompatibility(profile, effectiveYaml, yaml, hostVersion) {
   const filename = join(profile, 'cordis.patch.yml')
   const metadata = await lstat(filename)
   if (!metadata.isFile() || metadata.isSymbolicLink()) throw new Error('Staged profile patch must be a regular file')
   if (metadata.size > 1024 * 1024) throw new Error('Profile patch is too large for automatic Host composition')
   const original = await readFile(filename, 'utf8')
-  const transformed = transformHostBindings(original, effectiveYaml, yaml)
+  const transformed = transformHostBindings(original, effectiveYaml, yaml, hostVersion)
   if (!transformed.result.changed) return transformed.result
   const backup = `modern-ui-host-before-${hash(original).slice(0, 16)}.yml`
   try {

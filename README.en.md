@@ -48,7 +48,7 @@ Full desktop browser windows, light on the left and dark on the right, with the 
 
 Requirements:
 
-- An official DSH in the 0.2 series from `0.2.1-rc.2` on, or 0.3.0 from `0.3.0-rc.2` on (`0.2.1-rc.2`, `rc.3` and `rc.4` are verified; see the [compatibility matrix](docs/compatibility.md)).
+- An official DSH in the 0.2 series from `0.2.1-rc.2` on, 0.3.0 from `0.3.0-rc.2` on, or 0.4.0 from `0.4.0-rc.1` on (`0.2.1-rc.2`, `rc.3` and `rc.4` are verified; see the [compatibility matrix](docs/compatibility.md)).
 - `pnpm` on PATH (`dsh plugin` calls it).
 - The web profile has been started at least once; if not, run `dsh web` first.
 

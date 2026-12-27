@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { isV030Host } from './host-lines.mjs'
+import { hasV030Contracts } from './host-lines.mjs'
 import { readSelectorContract, runOfficialControlsChecks } from './official-controls.mjs'
 
 assert.ok(process.env.COMPAT_BACKEND_PACKAGE, 'Set COMPAT_BACKEND_PACKAGE to the installed official DSH package.json')
@@ -25,7 +25,7 @@ async function failure(css) {
 test('all applicable controls exist in published CSS and runtime mappings, including the replacement plugin page', async () => {
   const { classes, version, structures } = await check()
   const legacy = ['pbvGtq_heading', 'pbvGtq_presetSettingsTitle']
-  if (isV030Host(version)) {
+  if (hasV030Contracts(version)) {
     assert.equal(classes.length, 47)
     assert.ok(legacy.every(name => !classes.includes(name)))
     assert.ok(classes.includes('X_2TxG_pageTitle') && classes.includes('X_2TxG_detailTitle'))
@@ -38,7 +38,7 @@ test('all applicable controls exist in published CSS and runtime mappings, inclu
 
 test('every renamed module resolves to the one build this release publishes', async () => {
   const { classes, modules } = await check()
-  assert.equal(modules.length, 10)
+  assert.equal(modules.length, 11)
   for (const module of modules) {
     assert.ok(module.builds.includes(module.published), JSON.stringify(module))
     const other = module.builds.filter(build => build !== module.published)

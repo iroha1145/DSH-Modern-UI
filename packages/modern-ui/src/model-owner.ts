@@ -169,6 +169,7 @@ export function apply(ctx: ClientContext): void {
             [MODEL_OPTIONS]: { kind: 'list', scope: 'session' },
             // Newer session options drill into a detail pane keyed by the contributing plugin.
             'conversation.input.model.pane': { kind: 'keyed', scope: 'session' },
+            'conversation.input.model.teamIcon': { kind: 'single', scope: 'session', inline: true },
           },
           inject: sessionId => {
             const directory = models.directoryFor(sessionId)

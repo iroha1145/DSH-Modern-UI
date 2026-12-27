@@ -4,12 +4,13 @@
 
 ## 兼容矩阵
 
-运行 `node tests/compat/chat-contract.mjs` 可以核对官方聊天接口。默认在仓库外分别安装十二个官方宿主，覆盖 `0.2.1-rc.2` 至 `0.2.1-rc.4`、`0.2.2-rc.1` 至 `0.2.2-rc.5` 和 `0.3.0-rc.2` 至 `0.3.0-rc.5`，再从各自的安装目录解析聊天依赖。PR CI 对这十二个版本逐一运行检查。可用 `--host <version>` 单独运行、`--root <仓库外目录>` 保存证据。报告记录实际宿主、聊天版本、平台和路径，`contract.json` 记录发布代码 SHA-256 和公开字段，消费者保留 lockfile。未知版本会明确失败。`0.2.2-rc.2` 起的聊天包经过压缩，官方投影代码取自随包发布的 source map。更早的版本按分区执行已发布的代码。
+运行 `node tests/compat/chat-contract.mjs` 可以核对官方聊天接口。默认在仓库外分别安装十三个官方宿主，覆盖 `0.2.1-rc.2` 至 `0.2.1-rc.4`、`0.2.2-rc.1` 至 `0.2.2-rc.5`、`0.3.0-rc.2` 至 `0.3.0-rc.5` 和 `0.4.0-rc.1`，再从各自的安装目录解析聊天依赖。PR CI 对这十三个版本逐一运行检查。可用 `--host <version>` 单独运行、`--root <仓库外目录>` 保存证据。报告记录实际宿主、聊天版本、平台和路径，`contract.json` 记录发布代码 SHA-256 和公开字段，消费者保留 lockfile。未知版本会明确失败。`0.2.2-rc.2` 起的聊天包经过压缩，官方投影代码取自随包发布的 source map。更早的版本按分区执行已发布的代码。
 
 此检查区分旧版 `compactAnswer` 与新版 `hasNonReplyProcess` 的公开字段和投影语义，并单独保留 Modern 的后续回复、工具过程、对象稳定性与原始复制内容回归。它只验证公开聊天合同和纯投影，不等同于完整宿主、浏览器或平台兼容验证；不会因此扩充 `verifiedHosts`。
 
 | 插件版本 | 官方宿主 | 状态 | 平台 | 日期 |
 | --- | --- | --- | --- | --- |
+| 0.1.28 | `0.4.0-rc.1` | 范围内未验证。Node 24.22.3 下，本机隔离消费者 11 层全部通过（含 18 项真实浏览器检查），官方控件类名和聊天接口契约核对通过。Linux x64 上的 Upstream canary（同一套 11 层加一行 npm 安装）通过。另在隔离消费者上手动检查了「设置 → 模型」页、会话搜索、轨迹视图，以及「编辑工作区」的改名、添加文件夹和切换主文件夹。候选社区组合为 `dsh-context` 0.101.0 和 `dsh-better-sidebar` 0.36.0。未更改默认安装版本和 `verifiedHosts` | Windows x64（本地）、Linux x64（canary） | 2026-12-27 |
 | 0.1.27 | `0.3.0-rc.5` | 范围内未验证。Node 24.22.3 下，本机隔离消费者 11 层全部通过（含 18 项真实浏览器检查），官方控件类名和聊天接口契约核对通过，一行安装、移除和官方界面恢复通过。Linux x64 上的 Upstream canary（同一套 11 层加一行 npm 安装）通过。候选社区组合为 `dsh-context` 0.99.1 和 `dsh-better-sidebar` 0.36.0。官方「电脑操控」的卡片没有用真实功能触发，官方 Desktop 未测。未更改默认安装版本和 `verifiedHosts` | Windows x64（本地）、Linux x64（canary） | 2026-12-26 |
 | 0.1.27 | `0.3.0-rc.4`、`0.3.0-rc.3` | 范围内未验证。Linux x64 上的 Upstream canary（隔离消费者 11 层加一行 npm 安装）通过。本机只核对了聊天接口契约和官方控件类名，均通过，没有跑完整的隔离消费者套件 | Linux x64（canary）、Windows x64（本地，部分） | 2026-12-26 |
 | 0.1.27 | `0.3.0-rc.2` | 范围内未验证。Node 24.22.3 下用同一份本地插件包完成一行安装、浏览器加载、移除及官方界面恢复。另用隔离宿主和本地模拟模型检查消息收发、后台任务从运行到完成的输出、子智能体列表和团队模式详情。官方控件契约通过。2026-12-26 用适配 rc.5 的代码在 Linux x64 上跑 Upstream canary（隔离消费者 11 层加一行 npm 安装）通过。未更改默认宿主或 `verifiedHosts`。 | Windows x64（本地）、Linux x64（canary） | 2026-12-26 |
@@ -145,17 +146,32 @@
 
 ### 用户消息与侧栏扩展
 
-`0.3.0`（rc.2 起，下同）的普通用户消息支持 `conversation.chat.user.before` 和 `conversation.chat.user-actions`。操作按钮由扩展提供，只有已取得消息 ID 的普通用户消息会调用操作列表。Modern UI 不依赖 Rewind，也不负责回退或还原工作区文件。
+`0.3.0`（rc.2 起，下同）和 `0.4.0` 的普通用户消息支持 `conversation.chat.user.before` 和 `conversation.chat.user-actions`。操作按钮由扩展提供，只有已取得消息 ID 的普通用户消息会调用操作列表。Modern UI 不依赖 Rewind，也不负责回退或还原工作区文件。
 
 在展开的侧栏中，悬停或用键盘聚焦可取消固定的入口，点图钉即可将它移入「更多」。在「更多」中用图钉重新固定；「插件」入口始终保留。图标和行尾内容分别通过 `sidebar.panel.icon`、`sidebar.panel.trailing` 渲染，固定状态仍由原来的侧栏存储管理。
 
 ### 会话内容和工作区通知扩展
 
-在 `0.3.0` 上，`conversation.hero.frame` 包裹对话滚动区，只有非嵌入式首页启用首页装饰。`conversation.input.placeholder` 可按会话提供空输入框提示；没有扩展接管时使用原提示，不覆盖正在编辑的文本或排队提示。
+从 `0.3.0` 起，`conversation.hero.frame` 包裹对话滚动区，只有非嵌入式首页启用首页装饰。`conversation.input.placeholder` 可按会话提供空输入框提示；没有扩展接管时使用原提示，不覆盖正在编辑的文本或排队提示。
 
 `conversation.chat.markdown.fence` 按代码块语言分发。扩展可包装或替换内容，例如官方操作卡片扩展会隐藏 `action-card` 源码。普通代码、公式、差异和 Modern UI 的交互内容仍按各自的规则显示。
 
 工作区按通知类型调用 `workspace.toast`，扩展可以通过 `workspace.toast.content` 复用 Modern UI 的外观、操作按钮和关闭行为。这些接口只负责显示，不会自动执行卡片操作或批量归档会话。
+
+### `0.4.0` 的新接口
+
+Modern UI 替换了官方的侧栏、对话、工作区和模型选择模块，所以这些模块在 `0.4.0` 新增的对外接口由 Modern UI 提供：
+
+- 官方「设置 → 模型」页通过 `modelDirectories` 读取模型目录（`readCatalog()`、`refreshCatalog()`、`catalogState`）。缺少这些方法时该页是空白的，所以 0.1.27 不能用在 `0.4.0` 上。
+- 工作区可以包含多个文件夹。侧栏菜单里的「重命名」换成「编辑工作区…」，可以改名、增删文件夹和指定主文件夹；新会话在主文件夹里打开。是否提供这个入口取决于宿主的工作区控制器有没有 `updateEnvironment`，不看版本号。没有文件夹权限的访问者只能改名。
+- 搜索会话时先显示已经找到的结果。宿主还在建立索引时，Modern UI 会自动重试，不会过早显示「没有匹配」。
+- `conversation.hero.headline` 可以替换首页问候语，`conversation.input.model.teamIcon` 可以替换团队模式开启时选项按钮的图标。
+
+下列 `0.4.0` 的改动没有跟进，不影响已有功能：
+
+- `conversation.hero.workspace.mark` 和 `sidebar.workspaces.header.action` 只供可选的「远程机器」插件使用，默认安装里没有它。
+- `conversation.input.reference.icon` 在官方发布包里没有注册者，引用仍显示标准图标。
+- 排队消息的「继续」按钮、会话面板移动时的过渡动画、模型翻译失败的专用提示、子智能体计数的新文案。
 
 ### 提问卡片与宿主超时
 
@@ -165,7 +181,7 @@ Modern UI 的提问卡片只排在官方普通提问卡片之前。插件用负�
 
 ### Windows 上的官方文件核对
 
-独立安装器在启动、升级、回滚和加装社区插件时，逐个核对官方包里的文件。`0.3.0` 的「电脑操控」辅助程序在 Windows 上会往自己的目录追加日志 `@deepseek-ai/dsh-cua-windows/native/bin/<架构>/dsh-cua-windows.log`，核对时只排除这一个文件。其他新增或改动的文件、符号链接仍会让安装器停下并报 `Official files changed`。
+独立安装器在启动、升级、回滚和加装社区插件时，逐个核对官方包里的文件。`0.3.0` 起的「电脑操控」辅助程序在 Windows 上会往自己的目录追加日志 `@deepseek-ai/dsh-cua-windows/native/bin/<架构>/dsh-cua-windows.log`，核对时只排除这一个文件。其他新增或改动的文件、符号链接仍会让安装器停下并报 `Official files changed`。
 
 ### 官方导入入口
 
@@ -181,6 +197,7 @@ Modern UI 的提问卡片只排在官方普通提问卡片之前。插件用负�
 
 | 插件版本 | Desktop 版本 | 内嵌 DSH | 平台 | 结论 | 日期 |
 | --- | --- | --- | --- | --- | --- |
+| 0.1.28 | `0.4.0-rc.1`（Electron 44.11.5） | `0.4.0-rc.1` | Windows x64 | 部分支持。独立配置实测安装、17 项界面检查、系统配色跟随、窄窗口、移除后恢复官方界面、重新安装，全部通过。首次引导按跳过处理。原生文件拖出、多窗口和 macOS 实机未验收 | 2026-12-27 |
 | 0.1.26 | `0.2.2-rc.5`（Electron 44.7.0） | `0.2.2-rc.5` | Windows x64 | 部分支持。独立配置实测安装、会话收发、附件、取消、主题跟随、重启后历史和设置保留、移除及重装。首次引导按跳过处理。原生文件拖出、多窗口和 macOS 实机未验收 | 2026-12-12 |
 | 0.1.0（含首次引导修复） | `0.2.1-rc.5`（Electron 44.7.0） | `0.2.1-rc.5`（范围内未验证） | Windows x64 | 部分支持：Web Client 12 项检查、外壳标记、主题跟随、窄视口、移除/重装全部通过；首次引导记为已跳过；原生桥能力未验证 | 2026-10-30 |
 
@@ -196,12 +213,13 @@ Windows 同时测试多个配置时请留意共享文件。官方 `0.2.2-rc.5` �
 
 [`scripts/distribution/compatibility.json`](../scripts/distribution/compatibility.json) 是版本、平台、官方 URL/SRI、私有运行时和社区组合的唯一清单。构建从它生成插件 engines/peers/compatibleHost、默认 community-lock 和预览元数据。
 
-- 插件声明宿主范围 `hostRange` = `>=0.2.1-rc.2 <0.3.0-0 || >=0.2.2-rc.1 <0.3.0-0 || >=0.3.0-rc.2 <0.3.1-0`，写进 `engines.dsh`、`dsh.compatibleHost` 与全部 `@deepseek-ai/dsh-*` peers。安装器、canary 和 pnpm 按 npm 规则判断预发布版本；官方宿主检查 `engines.dsh` 时启用 `includePrerelease`，也可能放行 `0.2.2-alpha.*` 等其他 `0.2.x` 预发布版。前两段的上界 `<0.3.0-0` 不包含任何 `0.3.0` 预发布版。
+- 插件声明宿主范围 `hostRange` = `>=0.2.1-rc.2 <0.3.0-0 || >=0.2.2-rc.1 <0.3.0-0 || >=0.3.0-rc.2 <0.3.1-0 || >=0.4.0-rc.1 <0.4.1-0`，写进 `engines.dsh`、`dsh.compatibleHost` 与全部 `@deepseek-ai/dsh-*` peers。安装器、canary 和 pnpm 按 npm 规则判断预发布版本；官方宿主检查 `engines.dsh` 时启用 `includePrerelease`，也可能放行 `0.2.2-alpha.*` 等其他 `0.2.x` 预发布版。前两段的上界 `<0.3.0-0` 不包含任何 `0.3.0` 预发布版。
 - 第三段放行 `0.3.0-rc.2` 起的 `0.3.0` 候选版和正式版，不包含 `0.3.0-rc.1`、alpha 和 `0.3.1` 起的版本。这些版本为 `unverified`，不改变默认安装版本和社区插件组合。客户端使用宿主的 `models.catalog`，旧宿主继续使用 `session.modelCatalog`；主视图请求 `conversation` 子要素，并通过 `conversation.chat.aside` 承载官方会话面板。
-- `0.3.0-rc.2` 至 `rc.5` 的官方 CLI 声明 Node `^24.22.3 || >=26.13.1`。测试这些版本请用 Node `24.22.3` 或同一主版本的更新补丁；默认发行包附带的 `24.22.1` 不满足该宿主要求。安装到已有 DSH 的插件使用宿主运行时。
+- 第四段放行 `0.4.0-rc.1` 起的 `0.4.0` 候选版和正式版，不包含 `0.4.0` 的 alpha 和 `0.4.1` 起的版本，同样为 `unverified`。官方 `0.4.0` 在启动和安装插件时都会检查 `engines.dsh`，不符合的插件会被跳过或拒绝。
+- `0.3.0-rc.2` 至 `rc.5` 和 `0.4.0-rc.1` 的官方 CLI 声明 Node `^24.22.3 || >=26.13.1`。测试这些版本请用 Node `24.22.3` 或同一主版本的更新补丁；默认发行包附带的 `24.22.1` 不满足该宿主要求。安装到已有 DSH 的插件使用宿主运行时。
 - `verifiedHosts`（rc.4、rc.3、rc.2）是跑过完整兼容套件、带官方 SRI 与社区组合的版本；默认新装仍为 rc.4。
 - 范围内但未验证的版本（例如未来的 `0.2.1` 正式版）可以安装：安装器打印警告，从 npm registry 元数据取官方 tgz 的完整性，只开放已验证宿主出现过的平台，不附装社区插件。
-- 安装器对 `knownBroken` 中的版本与范围外的版本（`0.3.0-rc.1`、`0.3.1` 起、更早的 rc）直接拒绝。
+- 安装器对 `knownBroken` 中的版本与范围外的版本（`0.3.0-rc.1`、`0.3.1`、`0.4.0` 的 alpha、`0.4.1` 起、更早的 rc）直接拒绝。
 - rc.4 保留 Linux x64/arm64、macOS x64/arm64、Windows x64 的既有成品安装范围；rc.3、rc.2 限定 Linux x64 与 Windows x64。
 - Node 要求 major 24（`engines.node` = `>=24.0.0`，私有运行时下载 `24.22.1`）；pnpm 固定 `11.28.5`。`@deepseek-ai/cordis` / `@deepseek-ai/schemastery` peers 为 `^4.0.5` / `^3.18.5`，`react` 与 `react-dom` 均为 `^18.3.0 || ^19.3.1`，记录在 `compatibility.json#platformPeers`，构建时写入包的 peerDependencies。支持旧 DSH 不等于支持旧 Node、旧浏览器或数据格式降级。
 - 真实浏览器核心验收使用 Chromium/Edge。官方 Desktop（Electron）内的 Web Client 检查、Windows 标题栏标记、系统主题跟随、窄视口与 bundle 移除/重装已在 Desktop 0.2.1-rc.5 / Windows x64 通过；原生文件拖出、多窗口、「Open In…」、原生目录选择器、macOS 外壳与最大化/全屏覆盖层只有人工清单，尚为 **unverified**，逐项见 [Desktop 验收记录](compatibility/desktop-0.2.1-rc.5.md)。WebKit、触屏、真实外部收费 provider、旧定制 web/search 会话继续写入均为 **unverified**。

@@ -30,6 +30,7 @@ import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { writeClipboard } from '@iroha1145/dsh-modern-ui/primitives'
 import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
 // Type-only: pulls the Controller service merges.
 import type {} from '@deepseek-ai/dsh-api-session-controller/client'
 import type {} from '@deepseek-ai/dsh-api-workspace-controller/client'
@@ -57,7 +58,10 @@ import { PinSessionMenuItem, PinSessionRowButton } from './session-actions/PinSe
 import { RenameSessionMenuItem, SessionRenameDialog } from './session-actions/RenameSession.tsx'
 import { RowActionToast } from './session-actions/RowActionToast.tsx'
 import { registerToasts } from './toast/register.ts'
-import { hostReleaseVersion, isV030Host } from '../../../host-contract.ts'
+import { hostReleaseVersion, hasV030Contracts } from '../../../host-contract.ts'
+import { searchSessionHistory } from '../../../session-search.ts'
+import { installWorkspaceEditor } from '../../../workspace-editor.tsx'
+import { workspaceFolderController } from '../../../workspace-folders.ts'
 import { SessionIdMenuItem } from './session-actions/SessionId.tsx'
 import { WorkspacePicker, WorkspacePickerFactory } from './WorkspacePicker.tsx'
 import { en, ja, es, fr, de, ru, pt, zh } from './locales.ts'
@@ -124,11 +128,7 @@ export function apply(ctx: Context): void {
   ctx.effect(() => ctx.locale.register(NS, dictionaries), 'ui-workspace: dictionaries')
   const shortcutControls = createWorkspaceShortcutControls()
 
-  const searchSessions: WorkspaceBrowserInjected['searchSessions'] = async (query, signal) => {
-    const result = await sessions.search(query, signal)
-    if (!result.ok) throw new Error(result.error.message)
-    return result.value
-  }
+  const searchSessions: WorkspaceBrowserInjected['searchSessions'] = (query, signal) => searchSessionHistory(sessions, query, signal)
 
   // Stable per-surface occupancy sources (the renderer's hook cache keys by
   // source identity): true while the surface's directory-flow hole is filled.
@@ -246,7 +246,7 @@ export function apply(ctx: Context): void {
       openSession(sessionId)
     },
   }
-  const toastSlot = isV030Host(hostReleaseVersion(ctx)) ? 'workspace.toast' : 'modern.workspace.toast'
+  const toastSlot = hasV030Contracts(hostReleaseVersion(ctx)) ? 'workspace.toast' : 'modern.workspace.toast'
   registerToasts(ctx, viewStore, toastActions, toastSlot)
   const rowToastInjected = (): RowToastInjected => ({
     hooks: { toast: rowToast },
@@ -264,6 +264,7 @@ export function apply(ctx: Context): void {
     requestSessionRename,
     notifyArchivedNotOpenable: () => { notify({ kind: 'archivedNotOpenable' }) },
     renameWorkspace: async (workspaceId, title) => { await workspaces.rename(workspaceId, title) },
+    ...workspaceFolderController(workspaces) === undefined ? {} : { editWorkspace: (workspaceId: WorkspaceId) => { uiWorkspace.editProject(workspaceId) } },
     deleteWorkspace: async (workspaceId) => { await workspaces.delete(workspaceId) },
     insertWorkspaceBefore: async (workspaceId, beforeWorkspaceId) => {
       await workspaces.insertBefore(workspaceId, beforeWorkspaceId)
@@ -318,6 +319,7 @@ export function apply(ctx: Context): void {
     yield ctx.slots.register({ name: 'sidebar.workspaces.session.row.action', id: 'archive', order: 100, locale: NS, inject: archiveInjected }, ArchiveSessionRowButton)
     yield ctx.slots.register({ name: 'sidebar.workspaces.session.row.action', id: 'pin', order: 200, locale: NS, inject: pinInjected }, PinSessionRowButton)
   })
+  installWorkspaceEditor(ctx, workspaces, uiWorkspace, hostInfo)
   // The surfaces the actions raise live in the frame-wide layer: they must
   // outlive the row menu the action sat in.
   ctx.slots.inject('shell.overlay', function* () {

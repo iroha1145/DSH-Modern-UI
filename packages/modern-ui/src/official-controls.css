@@ -208,7 +208,7 @@ body[data-modern-official-controls] .yHnPSG_signedOutMenu [role='menuitem'] {
   line-height: 20px;
 }
 body[data-modern-official-controls] :is(.zwW4-W_card, .JZqiVa_card) { border-radius: var(--dsw-radius-lg); }
-body[data-modern-official-controls] .JqwYuG_panelHeader h3 { font-weight: 500; }
+body[data-modern-official-controls] :is(.JqwYuG_panelHeader, .Y6wBmW_panelHeader) h3 { font-weight: 500; }
 body[data-modern-official-controls] .Y0dWHa_requestBoundaryControl::after { border: 0; box-shadow: var(--shadow-dropdown, var(--dsw-elevation-panel)); }
 body[data-modern-official-controls] .Y0dWHa_kindTag,
 body[data-modern-official-controls] .Y0dWHa_collapsedTurnEllipsis,

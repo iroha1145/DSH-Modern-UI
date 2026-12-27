@@ -3,6 +3,7 @@
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type { ModelCatalog, ModelSelection, ModelProviderGroup } from '@deepseek-ai/dsh-api-remotes/client'
 import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { orderModelProviders } from './provider-order.ts'
 
 /** Observable lifecycle of the shared model catalog. */
 export interface ModelCatalogState {
@@ -18,16 +19,23 @@ export interface ModelCatalogState {
  */
 interface ModelsUpdatedRemote {
   $on(event: 'llm/models-updated', listener: (provider: string) => void): () => void
+  /** 0.4.0 lists the tasks that use an auxiliary model in the catalog, and reports a changed choice here. */
+  $on(event: 'auxiliary-model/changed', listener: () => void): () => void
 }
 
 /**
  * Reload the catalog whenever the Host reports a changed model listing.
  * @param ctx - context whose `remote` forwards Host events; the listener is owned by its fiber.
  * @param catalog - catalog invalidated and reloaded on each event.
- * @returns disposer for this subscription.
+ * @returns disposer for these subscriptions.
  */
 export function refreshOnModelsUpdated(ctx: ClientContext, catalog: Pick<ModelCatalogDirectory, 'refresh'>): () => void {
-  return (ctx.remote as unknown as ModelsUpdatedRemote).$on('llm/models-updated', () => { catalog.refresh() })
+  const remote = ctx.remote as unknown as ModelsUpdatedRemote
+  const disposers = [
+    remote.$on('llm/models-updated', () => { void catalog.refresh() }),
+    remote.$on('auxiliary-model/changed', () => { void catalog.refresh() }),
+  ]
+  return () => { for (const dispose of disposers) dispose() }
 }
 
 /** Loads at most one model catalog for the current Host generation. */
@@ -67,10 +75,6 @@ export class ModelCatalogDirectory {
     if (state.status === 'ready' && state.value !== null) return Promise.resolve(state.value)
     if (this.inflight !== undefined) return this.inflight
     const generation = this.generation
-    this.store.update((draft) => {
-      draft.status = 'loading'
-      draft.error = null
-    })
     // Since 0.2.3-alpha.3 the settings controller owns the catalog. The build
     // still targets the oldest supported controller types.
     const models = this.ctx.get('remote.models') as { catalog: ClientContext['remote']['session']['modelCatalog'] } | undefined
@@ -99,8 +103,26 @@ export class ModelCatalogDirectory {
     }).finally(() => {
       if (generation === this.generation && this.inflight === operation) this.inflight = undefined
     })
+    // Published after the request is recorded: a subscriber may ask for the catalog as soon as loading starts.
     this.inflight = operation
+    this.store.update((draft) => {
+      draft.status = 'loading'
+      draft.error = null
+    })
     return operation
+  }
+
+  /**
+   * Join the current read without retrying a failed catalog or invalidating a ready one.
+   * @returns the settled snapshot of the newest request, including any discovery error.
+   */
+  async read(): Promise<ModelCatalogState> {
+    if (this.store.getSnapshot().status === 'idle') {
+      void this.load().catch(() => { /* the selector exposes the shared error */ })
+    }
+    // An invalidation replaces the request while a reader waits; the reader follows its replacement.
+    while (this.inflight !== undefined) await this.inflight.catch(() => { /* recorded in the snapshot */ })
+    return this.store.getSnapshot()
   }
 
   /**
@@ -114,16 +136,29 @@ export class ModelCatalogDirectory {
     this.store.set({ value, status: 'idle', error: null })
   }
 
-  /** Invalidate and reload the catalog after a Host-side model input changes. */
-  refresh(): void {
+  /**
+   * Invalidate and reload the catalog after a Host-side model input changes.
+   * @returns settlement once the newest request published its catalog or error.
+   */
+  async refresh(): Promise<void> {
     this.invalidate()
-    void this.load().catch(() => { /* the selector exposes the shared error */ })
+    await this.read()
   }
 
   /** Clear Host-specific values and load the replacement Host generation. */
   resetGeneration(): void {
     this.reasoning.clear()
     this.invalidate(true)
-    void this.load().catch(() => { /* the selector exposes the shared error */ })
+    void this.read()
   }
+}
+
+/**
+ * Order the providers for a picker and name the account group in the current language.
+ * @param groups - Provider groups in catalog order.
+ * @param accountName - Localized label of the signed-in account's group.
+ * @returns a sorted copy; models and their reasoning levels are unchanged.
+ */
+export function pickerGroups<T extends { readonly id: string; readonly name: string }>(groups: readonly T[], accountName: string): T[] {
+  return orderModelProviders(groups).map(group => (group.id === 'deepseek-account' ? { ...group, name: accountName } : group))
 }

@@ -16,7 +16,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type { SidebarPanelMetadata, SidebarRootInjected } from './contract/slots.ts'
 import { createPanelPins } from './panel-pins.ts'
-import { hostReleaseVersion, hostSupportsSessionActions, isV030Host } from '../../../host-contract.ts'
+import { hostReleaseVersion, hostSupportsSessionActions, hasV030Contracts } from '../../../host-contract.ts'
 import { HeaderLeadingControls } from './HeaderLeadingControls.tsx'
 import { SidebarRoot } from './SidebarRoot.tsx'
 import { en, ja, es, fr, de, ru, pt, zh } from './locales.ts'
@@ -45,7 +45,7 @@ export function apply(ctx: ClientContext): void {
   const workspaceNavigation = ctx.uiWorkspace
   const version = hostReleaseVersion(ctx)
   const sessionActions = hostSupportsSessionActions(version)
-  const panelFactories = isV030Host(version)
+  const panelFactories = hasV030Contracts(version)
   ctx.effect(() => ctx.locale.register(NS, dictionaries), 'ui-sidebar: dictionaries')
   const panels = createSnapshotStore<readonly SidebarPanelMetadata[]>([])
   const syncPanels = (): void => {

@@ -24,6 +24,7 @@ import type {
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type { DraftInitializationOptions } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import { mainFolder } from '../../../workspace-folders.ts'
 import type { RowToast } from './contract/slots.ts'
 import { pinOrderAccounts, pinOrderSource } from './pin-order.ts'
 import type { WorkspaceViewStoreActions } from './stores.ts'
@@ -54,6 +55,8 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   private readonly selection = createSnapshotStore<MainSelection>(
     {}, { persist: { name: 'dsh.sessions.current' } },
   )
+  /** Workspace whose editor is asked for; null while none is. */
+  readonly editorRequest = createSnapshotStore<WorkspaceId | null>(null)
   private mainReference: SessionReference | undefined
   private restorationNavigation: AbortSignal | undefined
 
@@ -90,6 +93,28 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     return this.connectBlank(workspaceId, options)
   }
 
+  /** Open the Workspace editor. The official Session panel of 0.4.0 calls this from its Environment row. */
+  editProject(workspaceId: WorkspaceId): void {
+    const allowed = this.ctx.remoteAccess.source('workspace', workspaceId, 'workspace/rename').getSnapshot()
+    if (allowed) this.editorRequest.set(workspaceId)
+  }
+
+  /**
+   * Keep the New Session page in a Workspace's main folder after its folders changed. A blank Session
+   * keeps the directory it was created in, so a shown blank from another directory is replaced.
+   * @param workspaceId - Workspace whose folders changed.
+   */
+  realignBlank(workspaceId: WorkspaceId): void {
+    const current = this.mainReference?.sessionId
+    const summary = current === undefined ? undefined : this.sessions.list.getSnapshot().byId[current]
+    const workspace = this.workspaces.list.getSnapshot().items.find(item => item.workspaceId === workspaceId)
+    if (summary?.blank !== true || workspace?.sessionIds.includes(summary.id) !== true) return
+    if (summary.cwd === mainFolder(this.workspaces, workspace)) return
+    const listed = summary.projectionValues?.agentPreset
+    this.openWorkspace(workspaceId, undefined, typeof listed === 'string' ? { agentPreset: listed } : {})
+      .catch((reason: unknown) => { console.warn('new session realignment failed:', reason) })
+  }
+
   /**
    * @param reuse - preset for the reused or created blank.
    */
@@ -116,10 +141,11 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   private createInWorkspace(workspace: WorkspaceView, options: Pick<StartSessionOptions, 'agentPreset'>): Promise<SessionId> {
     const archived = this.workspaces.list.getSnapshot().archivedSessionIds
     const sessions = this.sessions.list.getSnapshot()
+    const start = mainFolder(this.workspaces, workspace)
     const blank = sessions.ids.find((id) => {
       const summary = sessions.byId[id]
       const listed = summary?.projectionValues?.agentPreset
-      return summary !== undefined && summary.blank && summary.cwd === workspace.path
+      return summary !== undefined && summary.blank && summary.cwd === start
         && workspace.sessionIds.includes(id) && !archived.includes(id)
         && (options.agentPreset === undefined || typeof listed !== 'string' || listed === options.agentPreset)
     })
@@ -352,7 +378,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     const navigation = AbortSignal.any([this.ctx.layout.beginNavigation(), this.lifetime.signal])
     this.restorationNavigation = navigation
     let sessionId: SessionId | undefined
-    if (summary !== undefined && workspace !== undefined && summary.cwd === workspace.path
+    if (summary !== undefined && workspace !== undefined && summary.cwd === mainFolder(this.workspaces, workspace)
       && !workspaces.archivedSessionIds.includes(summary.id)) {
       sessionId = await this.restoreBlank(workspace.workspaceId, summary.id)
     }

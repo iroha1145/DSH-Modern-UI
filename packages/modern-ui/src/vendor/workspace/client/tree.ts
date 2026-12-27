@@ -5,13 +5,14 @@
  * blank Session remains visible.
  */
 import {
-  type SessionListState, type SessionSearchResultItem, type SessionSummary,
+  type SessionListState, type SessionSummary,
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type {
   SessionStatusSnapshot,
 } from '@deepseek-ai/dsh-client-ui-session/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { SessionSearchHit } from '../../../session-search.ts'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import { workspaceTitleOf } from '@deepseek-ai/dsh-util-workspace-path'
 
@@ -539,7 +540,7 @@ export function deriveSearchResults(
   archivedSessionIds: readonly SessionId[],
   archivedFilter: ArchivedFilter,
   statuses: SessionStatuses,
-  content: { items: readonly SessionSearchResultItem[]; hasMore: boolean },
+  content: { items: readonly SessionSearchHit[]; hasMore: boolean },
   limit: number,
 ): SearchResultSet {
   const q = query.trim().toLowerCase()
@@ -555,7 +556,7 @@ export function deriveSearchResults(
   }
   const labelOf = (summary: SessionSummary): string =>
     workspaceBySession.get(summary.id) ?? workspaceLabel(summary.cwd)
-  const contentBySession = new Map<SessionId, SessionSearchResultItem>()
+  const contentBySession = new Map<SessionId, SessionSearchHit>()
   for (const item of content.items) {
     if (!contentBySession.has(item.sessionId)) contentBySession.set(item.sessionId, item)
   }

@@ -239,7 +239,7 @@ type ProjectRowItemProps = {
   onToggle: () => void
   onCreate: () => void
   /** Optional Workspace mutations; copying an available path is independent. */
-  actions?: { rename: () => void; delete: () => void } | undefined
+  actions?: { rename: () => void; delete: () => void; editsFolders: boolean } | undefined
   /** Present only for real Workspace rows in the grouped view. */
   drag?: WorkspaceRowDragProps | undefined
   /** Host account home; POSIX home-rooted hover paths display as `~`. */
@@ -311,7 +311,7 @@ function ProjectRow({
   const dragPreview = useRowDragPreview(css.dragPreview as string)
   const workspaceMenuItems = [
     ...row.cwd !== undefined && row.cwd !== '' ? [{ id: 'copy', label: t('copy'), icon: <IconCopyOutlineRegular /> }] : [],
-    ...access.rename ? [{ id: 'rename', label: t('rename'), icon: <IconEditOutlineRegular /> }] : [],
+    ...access.rename ? [{ id: 'rename', label: t(actions?.editsFolders === true ? 'menu.editWorkspace' : 'rename'), icon: <IconEditOutlineRegular /> }] : [],
     ...access.delete ? [{ id: 'delete', label: t('delete.workspace'), icon: <IconTrashOutlineRegular />, danger: true }] : [],
   ]
   const ownRow = (

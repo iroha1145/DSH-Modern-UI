@@ -25,11 +25,12 @@ import {
   IconWorkspaceTreeOutlineRegular, Menu, Modal, Tooltip,
 } from '@iroha1145/dsh-modern-ui/primitives'
 import type {
-  SessionListState, SessionSearchResultItem,
+  SessionListState,
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { SessionSearchHit } from '../../../../session-search.ts'
 import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
 import type { WorkspaceBrowserProps } from '../contract/slots.ts'
 import type { ArchivedFilter, GroupNode, SessionNode, SessionOrderBy, SessionRowState } from '../tree.ts'
@@ -273,6 +274,8 @@ type SessionTreeProps = Pick<
   onLeaveArchivedOnly: () => void
   /** Open the browser-owned rename dialog for a real Workspace group. */
   onRenameRequest: (workspaceId: WorkspaceId, currentTitle: string) => void
+  /** The rename request opens an editor that also holds the Workspace's folders. */
+  editsFolders: boolean
   /** Open the browser-owned delete-confirmation dialog for a real Workspace group. */
   onDeleteRequest: (workspaceId: WorkspaceId, currentTitle: string) => void
   /** Open the rename dialog from a row title double-click. */
@@ -304,7 +307,7 @@ function SessionTree({
   list, useSessionStatus, startSession, open, workspaces, ungroupedSessionIds,
   rowState, onLeaveArchivedOnly,
   workspaceReady, animationResetKey, usePanelInfo, useRemoteAccess, useSessionAccess, useWorkspaceAccess,
-  onRenameRequest, onDeleteRequest, onSessionRenameRequest,
+  onRenameRequest, editsFolders, onDeleteRequest, onSessionRenameRequest,
   renderSlot,
   insertWorkspaceBefore,
   nestWorkspaces, groupExpansion, setGroupExpanded,
@@ -560,6 +563,7 @@ function SessionTree({
           actions={group.workspaceId === undefined
             ? undefined
             : {
+              editsFolders,
               rename: () => {
               /* v8 ignore next -- narrowing guard: the actions object exists only for real-workspace groups. */
                 if (group.workspaceId !== undefined) onRenameRequest(group.workspaceId, group.label)
@@ -856,7 +860,7 @@ function FlatList({
 interface RemoteSearchState {
   query: string
   status: 'idle' | 'loading' | 'ready' | 'error'
-  items: readonly SessionSearchResultItem[]
+  items: readonly SessionSearchHit[]
   hasMore: boolean
 }
 
@@ -985,6 +989,7 @@ export function WorkspaceBrowser({
   requestSessionRename,
   notifyArchivedNotOpenable,
   renameWorkspace,
+  editWorkspace,
   deleteWorkspace,
   insertWorkspaceBefore,
   unarchiveSession,
@@ -1251,15 +1256,18 @@ export function WorkspaceBrowser({
       hasMore: false,
     })
     const timer = window.setTimeout(() => {
-      searchSessions(normalizedQuery, controller.signal).then((result) => {
-        if (controller.signal.aborted) return
-        setRemoteSearch({
-          query: normalizedQuery,
-          status: 'ready',
-          items: result.items,
-          hasMore: result.hasMore,
-        })
-      }).catch(() => {
+      const search = async (): Promise<void> => {
+        for await (const page of searchSessions(normalizedQuery, controller.signal)) {
+          if (controller.signal.aborted) return
+          setRemoteSearch({
+            query: normalizedQuery,
+            status: page.settled ? 'ready' : 'loading',
+            items: page.items,
+            hasMore: page.hasMore,
+          })
+        }
+      }
+      search().catch(() => {
         if (controller.signal.aborted) return
         setRemoteSearch({
           query: normalizedQuery,
@@ -1564,7 +1572,12 @@ export function WorkspaceBrowser({
                 onSessionRevealed={acknowledgeSessionReveal}
                 home={home}
                 t={t}
+                editsFolders={editWorkspace !== undefined}
                 onRenameRequest={(workspaceId, displayTitle) => {
+                  if (editWorkspace !== undefined) {
+                    editWorkspace(workspaceId)
+                    return
+                  }
                   setRenameTarget({
                     workspaceId,
                     storedTitle: storedWorkspaces.find(w => w.workspaceId === workspaceId)?.title ?? displayTitle,

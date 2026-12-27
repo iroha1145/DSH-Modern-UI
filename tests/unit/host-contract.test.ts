@@ -5,7 +5,7 @@ import {
   hostReleaseVersion,
   hostReportsParentAvailability,
   hostSupportsSessionActions,
-  isV030Host,
+  hasV030Contracts,
   parentAvailability,
   readImageAttachment,
 } from '../../packages/modern-ui/src/host-contract.ts'
@@ -27,6 +27,7 @@ describe('attachment read protocol', () => {
     ['0.2.2', 'attachment-ref'],
     ['0.2.10', 'attachment-ref'],
     ['0.3.0-alpha.1', 'attachment-ref'],
+    ['0.4.0-rc.1', 'attachment-ref'],
     ['1.0.0', 'attachment-ref'],
   ])('%s reads by %s', (version, protocol) => {
     expect(attachmentReadProtocol(version)).toBe(protocol)
@@ -63,13 +64,15 @@ describe('New Session action slot', () => {
     ['0.3.0-rc.2', true],
     ['0.3.0-rc.2+build.1', true],
     ['0.3.0-rc.5', true],
+    ['0.4.0-rc.1', true],
+    ['0.4.0', true],
     ['0.3.0-rc.invalid', false],
   ])('only dispatches on a supporting host %s', (version, supported) => {
     expect(hostSupportsSessionActions(version)).toBe(supported)
   })
 })
 
-describe('0.3.0 client contracts', () => {
+describe('client contracts since 0.3.0', () => {
   it.each([
     [undefined, false],
     ['dev', false],
@@ -81,9 +84,14 @@ describe('0.3.0 client contracts', () => {
     ['0.3.0-rc.10+build.1', true],
     ['0.3.0', true],
     ['0.3.1-alpha.1', false],
-    ['0.4.0-alpha.2', false],
+    ['0.4.0-alpha.3', false],
+    ['0.4.0-rc.1', true],
+    ['0.4.0-rc.2+build.1', true],
+    ['0.4.0', true],
+    ['0.4.1-rc.1', false],
+    ['0.4.0-rc.invalid', false],
   ])('are expected on %s: %s', (version, expected) => {
-    expect(isV030Host(version)).toBe(expected)
+    expect(hasV030Contracts(version)).toBe(expected)
   })
 })
 

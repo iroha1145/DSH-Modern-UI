@@ -9,7 +9,7 @@ import { promisify } from 'node:util'
 import { setTimeout as delay } from 'node:timers/promises'
 import { crc32, deflateSync } from 'node:zlib'
 import { providerId, firstAnswer, laterAnswer } from './fixtures/scenario.mjs'
-import { hasQuestionDeadline, isV030Host } from './host-lines.mjs'
+import { hasQuestionDeadline, hasV030Contracts } from './host-lines.mjs'
 import { checkSessionPanel } from './session-panel.mjs'
 import { packFixture } from './pack-fixture.mjs'
 
@@ -166,7 +166,7 @@ export async function captureWindow(page, filename) {
 
 export async function runBrowserChecks({ state, output, executablePath, checkHost, application }) {
   assert.ok(state?.cli && state?.node && state?.home && state?.profile, 'Pass an actually installed state')
-  const v030 = isV030Host(state.officialSource?.version)
+  const v030 = hasV030Contracts(state.officialSource?.version)
   // The optional import plugin is bundled with the official CLI since 0.2.2-rc.3.
   // The isolated Windows rc.5 desktop also ships it. The ordinary npm path leaves it off.
   const checkImport = application
@@ -459,7 +459,8 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
       const restart = retiredOrigins.has(target.origin) || retiredPages.has(view)
       const unusedResource =
         failure?.errorText === 'net::ERR_ABORTED' &&
-        ['/sidebar/bundle/editor.js', '/sidebar/api/changes.ops', '/api/dsh-context/facts'].includes(target.pathname)
+        // dsh-context holds `watch` open until the page goes away.
+        ['/sidebar/bundle/editor.js', '/sidebar/api/changes.ops', '/api/dsh-context/facts', '/api/dsh-context/watch'].includes(target.pathname)
       // dsh-context shows a promotional logo from this public CDN, which refuses some networks (GitHub runners among them).
       const communityLogo = request.url() === 'https://cdn.simpleicons.org/deepseek'
       report.failedRequests.push({
@@ -932,7 +933,8 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
         .waitFor()
       assert.equal((await sessionReport()).sessionId, previous.sessionId)
       assert.equal(await page.locator('body').evaluate(element => element.hasAttribute('data-ds-dark-theme')), true)
-      await page.getByRole('button', { name: /compat-fast/ }).waitFor()
+      // Desktop reopens the side panel it had; dsh-context's graph there names the model too, on a node that expands nothing.
+      await page.getByRole('button', { name: /compat-fast/, expanded: false }).waitFor()
       return { sessionId: previous.sessionId, restarted: true, dark: true }
     })
     await screen('final')

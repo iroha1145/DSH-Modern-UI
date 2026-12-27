@@ -30,16 +30,16 @@ export function hostReleaseVersion(ctx: Context): string | undefined {
 }
 
 /**
- * Whether a Host publishes the 0.3.0 client contracts: the panel and toast slots, the Host-owned
- * model catalog and the home frame. They arrived in 0.3.0-rc.2 and are unchanged through rc.5;
- * the earlier alpha and rc.1 are outside the declared Host range.
+ * Whether a Host publishes the client contracts that arrived in 0.3.0-rc.2: the panel and toast
+ * slots, the Host-owned model catalog and the home frame. 0.4.0 keeps all of them. The 0.3.0 alpha
+ * and rc.1 and the 0.4.0 alphas are outside the declared Host range.
  * @param version - official release version, e.g. `0.3.0-rc.5`.
- * @returns true for 0.3.0-rc.2, its later release candidates and 0.3.0 itself.
+ * @returns true for 0.3.0-rc.2, its later release candidates, 0.3.0 itself and every supported 0.4.0 release.
  */
-export function isV030Host(version: string | undefined): boolean {
-  const match = version?.match(/^0\.3\.0(?:-rc\.(\d+))?(?:\+[-\w.]+)?$/)
+export function hasV030Contracts(version: string | undefined): boolean {
+  const match = version === undefined ? null : /^0\.(3|4)\.0(?:-rc\.(\d+))?(?:\+[-\w.]+)?$/.exec(version)
   if (!match) return false
-  return match[1] === undefined || Number(match[1]) >= 2
+  return match[2] === undefined || Number(match[2]) >= (match[1] === '3' ? 2 : 1)
 }
 
 /**
@@ -47,7 +47,7 @@ export function isV030Host(version: string | undefined): boolean {
  * may not understand the slot kind at all, so gate both declaration and dispatch.
  */
 export function hostSupportsSessionActions(version: string | undefined): boolean {
-  if (isV030Host(version)) return true
+  if (hasV030Contracts(version)) return true
   const match = version?.match(/^0\.2\.(\d+)(?:-rc\.(\d+))?(?:\+[-\w.]+)?$/)
   if (!match) return false
   const patch = Number(match[1])
