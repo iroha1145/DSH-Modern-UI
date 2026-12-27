@@ -38,7 +38,7 @@ test('all applicable controls exist in published CSS and runtime mappings, inclu
 
 test('every renamed module resolves to the one build this release publishes', async () => {
   const { classes, modules } = await check()
-  assert.equal(modules.length, 10)
+  assert.equal(modules.length, 11)
   for (const module of modules) {
     assert.ok(module.builds.includes(module.published), JSON.stringify(module))
     const other = module.builds.filter(build => build !== module.published)

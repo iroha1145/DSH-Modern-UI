@@ -933,7 +933,8 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
         .waitFor()
       assert.equal((await sessionReport()).sessionId, previous.sessionId)
       assert.equal(await page.locator('body').evaluate(element => element.hasAttribute('data-ds-dark-theme')), true)
-      await page.getByRole('button', { name: /compat-fast/ }).waitFor()
+      // Desktop reopens the side panel it had; dsh-context's graph there names the model too, on a node that expands nothing.
+      await page.getByRole('button', { name: /compat-fast/, expanded: false }).waitFor()
       return { sessionId: previous.sessionId, restarted: true, dark: true }
     })
     await screen('final')
