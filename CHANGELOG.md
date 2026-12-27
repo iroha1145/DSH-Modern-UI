@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+## [0.1.28] - 2026-12-27
+
+这一版可以装在官方最新的 DSH `0.4.0-rc.1` 上，包括已经自动更新到这个版本的桌面版。0.1.27 装不上，强行装上后「设置 → 模型」页是空白的。
+
 ### 兼容性
 
 - 支持 DSH `0.4.0-rc.1`。`0.4.0` 后续的 rc 和正式版也能安装，安装器会提示尚未验证；`0.4.0` 的 alpha 版不支持。原来支持的版本不变，默认安装的版本仍是 `0.2.1-rc.4`。
@@ -805,7 +809,8 @@ macOS 桌面客户端里，左侧栏四周不再有一圈灰边：整个窗口�
 
 - 会话里的联网开关（`/web on|off`）和它用的协议。联网工具统一在官方的插件管理里开关。
 
-[Unreleased]: https://github.com/iroha1145/DSH-Modern-UI/compare/v0.1.27...HEAD
+[Unreleased]: https://github.com/iroha1145/DSH-Modern-UI/compare/v0.1.28...HEAD
+[0.1.28]: https://github.com/iroha1145/DSH-Modern-UI/compare/v0.1.27...v0.1.28
 [0.1.27]: https://github.com/iroha1145/DSH-Modern-UI/compare/v0.1.26...v0.1.27
 [0.1.26]: https://github.com/iroha1145/DSH-Modern-UI/compare/v0.1.25...v0.1.26
 [0.1.25]: https://github.com/iroha1145/DSH-Modern-UI/compare/v0.1.24...v0.1.25
