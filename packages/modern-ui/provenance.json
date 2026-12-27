@@ -119,7 +119,7 @@
       "source": "packages/client/ui-chat/src/client/chat/MessageCode.tsx",
       "target": "src/vendor/chat/client/chat/MessageCode.tsx",
       "sourceSha256": "8e7eac9ae24160666c37069e9b5830a1b7c9f002cdb74bc06060d6097c3b5956",
-      "targetSha256": "9354069ee1be48c61b3f4ad6204b37723a03a5aba0421c4cb0e80f0181bc0ddf",
+      "targetSha256": "5a8d9cd3f9e7ddabe95aa2d73fce24505cc7a0e0879328ab5ab314467e105bfa",
       "adapted": true
     },
     {
@@ -238,7 +238,7 @@
       "source": "packages/client/ui-conversation/src/client/apply.ts",
       "target": "src/vendor/conversation/client/apply.ts",
       "sourceSha256": "ea62b83128fd24a60252e8d9636c43219e9bdc171c8b88cab2be04081da34ab2",
-      "targetSha256": "7815792b7df822f3e4cc666bb392311bc5ced4ce5529dad785a2ed755c2d6e9a",
+      "targetSha256": "920ce59f4b67823769e761d54f2a716a9dca466199abca63f7276c0fcd6aaf7e",
       "adapted": true
     },
     {
@@ -709,7 +709,7 @@
       "source": "packages/client/ui-conversation/src/client/skeleton/ConversationContent.tsx",
       "target": "src/vendor/conversation/client/skeleton/ConversationContent.tsx",
       "sourceSha256": "b9237b69ccc6f43c240e35dc8ac29a1b12e307f602c57f1052f47ef460901b31",
-      "targetSha256": "41f33c16cd28c5d8bd30d8a6a549dbce79cd8cb937fbfc27e68fc225b7d2706f",
+      "targetSha256": "72e854e557834287c0a2ca6f93e1da2e0656f882ff6830145dc3936cfaa263b6",
       "adapted": true
     },
     {
@@ -737,7 +737,7 @@
       "source": "packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css",
       "target": "src/vendor/conversation/client/skeleton/ConversationRoot.module.css",
       "sourceSha256": "e53de4d68f1e88bb602d68bdeb8996034752c1fcbc3652ced44c0429ca9cbcc0",
-      "targetSha256": "2f2a5e26d2de59d14936727a1fa4e1c30f9ac1a6276e4d91f478eb31533c8cc1",
+      "targetSha256": "fc8f0aed94bc71f82641d09d1547aef276acfaecfab6dcecbe2ceed0dd6e30db",
       "adapted": true
     },
     {
@@ -765,7 +765,7 @@
       "source": "packages/client/ui-conversation/src/client/skeleton/EmptyHero.tsx",
       "target": "src/vendor/conversation/client/skeleton/EmptyHero.tsx",
       "sourceSha256": "16542de8039894f050f3a2a4e8dafc133c377da54544c875335b0bea4be49797",
-      "targetSha256": "732e123c90633a8c5709a03fde3b411148cacc9ef26a0b2daf0728553450d9a3",
+      "targetSha256": "5f876f1a22d45cc29cd86f785d8884f770bfe9f1bf301d779adef4a71abc7b37",
       "adapted": true
     },
     {
@@ -2002,7 +2002,7 @@
       "source": "packages/client/ui-sidebar/src/client/index.ts",
       "target": "src/vendor/sidebar/client/index.ts",
       "sourceSha256": "81f1fea285263f877602eff044a690a18224da88e36176b55ce643c54a1fd192",
-      "targetSha256": "07de061c6c85f8af3c01750e5f17f6ac8e39cfc1fd7ba5100ed119d0b959aaf0",
+      "targetSha256": "8e0df9a7c3364192af70fe85d55739abd0230ad3fd37acd334633720f53f9541",
       "adapted": true
     },
     {
@@ -2528,7 +2528,7 @@
       "source": "packages/client/ui-workspace/src/client/contract/slots.ts",
       "target": "src/vendor/workspace/client/contract/slots.ts",
       "sourceSha256": "4981001cb8024cc1e9169cc00fd51558999b802069835e359211156572973886",
-      "targetSha256": "5331f18e191af0d0d31f68c67f3b2069ad6f92bf3c877a96948a3e4bbb76d214",
+      "targetSha256": "0d9be6470aa975a1b894a6d4458ac8c9030dd644310adb6569824f7b03ba8f17",
       "adapted": true
     },
     {
@@ -2542,21 +2542,21 @@
       "source": "packages/client/ui-workspace/src/client/index.ts",
       "target": "src/vendor/workspace/client/index.ts",
       "sourceSha256": "4509fac9293877f1f55be3b8c58e96daffcb238847c84656237003620e202ecb",
-      "targetSha256": "baa970e013008a31b006853dc3b978d9eb7de374b3d447d9cb061b95c240f742",
+      "targetSha256": "522cd896978152f81096d84754c4d05a2673c7df5cd31858b2b421b2f4c5170a",
       "adapted": true
     },
     {
       "source": "packages/client/ui-workspace/src/client/locales.ts",
       "target": "src/vendor/workspace/client/locales.ts",
       "sourceSha256": "9485a1f9ca84c59a25021212fe2df59110d5dcb8cf9c209e63b74ba750bda6f6",
-      "targetSha256": "751829e78abdf7fcd9255d954a3b5107ed1e220d3d2ab8cb683fb3ba0d4ab058",
+      "targetSha256": "2ed955c65aaa47dd9c6ed2689badb18915622bfb816db4bc82b098c5bd2c2d41",
       "adapted": true
     },
     {
       "source": "packages/client/ui-workspace/src/client/navigation.ts",
       "target": "src/vendor/workspace/client/navigation.ts",
       "sourceSha256": "f9a65b9e80b892219faf1be20631199f9be4f2348a31251167f309e3abcb7018",
-      "targetSha256": "94521f8fad6e08b416fd45202a6080a35beac972f3ff16118b2defcc1bf9707c",
+      "targetSha256": "1ce96bc78bf052aa62de7a3e4c36fee125a28295f60636acc0187ab324b87d30",
       "adapted": true
     },
     {
@@ -2584,7 +2584,7 @@
       "source": "packages/client/ui-workspace/src/client/rows/Rows.tsx",
       "target": "src/vendor/workspace/client/rows/Rows.tsx",
       "sourceSha256": "d8b7103c28e8aa8b3dd444992a30552e392a7f164966819e62466cae6bcf60f6",
-      "targetSha256": "ded381d9e54e58e3017e4d7b4ee96a5d80ea0bb0920eb7d4923fd322b6552dd0",
+      "targetSha256": "a8eba3a5284012b63f57c33424accfb96b82b934ea4a0bb5fbd597686d15a74b",
       "adapted": true
     },
     {
@@ -2598,7 +2598,7 @@
       "source": "packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx",
       "target": "src/vendor/workspace/client/rows/WorkspaceBrowser.tsx",
       "sourceSha256": "733c94a0b663b7f112b5a296689fcbae86ea7dc7927ec7a3159996cb0957e719",
-      "targetSha256": "96539afe949571d34482a0b94ecebfe1363d468eecee2fd42631a5d0304eac4d",
+      "targetSha256": "bf7c5eec1067836a834b9ed7488ba1daae82bdeb15924a1f410c15ee835c5f98",
       "adapted": true
     },
     {
@@ -2682,7 +2682,7 @@
       "source": "packages/client/ui-workspace/src/client/tree.ts",
       "target": "src/vendor/workspace/client/tree.ts",
       "sourceSha256": "9213064fdc642ebebe9fc35cd1562b0d23bd1338bac3abf04e6498e54a4861ed",
-      "targetSha256": "c17c69c79ee91a165ebb4fccc65268e33dde7d70606683a72b32c4f23a52d3a3",
+      "targetSha256": "4f57b04b1d7d5c8d5cc0c3fe3ec762f10374805ec483cb069251740cb347f758",
       "adapted": true
     },
     {
@@ -3766,7 +3766,7 @@
     },
     {
       "target": "src/host-contract.ts",
-      "targetSha256": "62a62e98716f6ad48dfc0c6af4f1e9df9a820a16fe01a3aaeae034412cea7159",
+      "targetSha256": "24ca2493d343f3fb732511e9d19f48879066132f8a5ca2e69fb0988514addd4c",
       "description": "Host contract differences one build bridges across releases, chosen from the published Host release: the Session image read argument (attachment id before 0.2.2, complete reference from 0.2.2), and whether a continuable subagent's parent availability is reported at all (SessionSnapshot.subagent.parentAvailable, removed in 0.2.2-rc.2, from which on the child always takes input)."
     },
     {
@@ -3959,7 +3959,7 @@
     },
     {
       "target": "src/model-owner.ts",
-      "targetSha256": "8a81b29114635f3f572035bc2e84c37d38bc286c9532c5cf46ea4ca5c71d007d",
+      "targetSha256": "db76844bb25f790b27c5b157e2fd7700d6f66e8007b3ccd67fce6e46d57fb726",
       "sources": [
         {
           "source": "packages/client/ui-model-selection/src/client/index.ts",
@@ -4139,7 +4139,7 @@
     },
     {
       "target": "src/vendor/model/client/catalog.ts",
-      "targetSha256": "e98e678d51c1312e4c56f5a10c32f44fd97dff45d08e4cc531b141d084c04f02",
+      "targetSha256": "71d4a7c3907498c653e56b7bae1f17fc0bbb5535691cf69debe2312ec0649d36",
       "sources": [
         {
           "source": "packages/client/ui-model-selection/src/client/catalog.ts",
@@ -4169,7 +4169,7 @@
     },
     {
       "target": "src/vendor/model/client/service.ts",
-      "targetSha256": "4b315c52580c3b1096b28019a12de665da81496d48e47875ee63f03bcae8767c",
+      "targetSha256": "3f5f08bd62331c0044541713a0e605c5e204129e31a530d2644dfa20f6f7b413",
       "sources": [
         {
           "source": "npm:@deepseek-ai/dsh-client-ui-model-selection@0.2.1-rc.4/lib/client.js",

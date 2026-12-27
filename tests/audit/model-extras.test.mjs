@@ -23,7 +23,7 @@ function Row({model,fieldsOnly}) { useEffect(()=>{window.rowMounts=(window.rowMo
 <button role="menuitem" id="first" onKeyDown={e=>{if(e.key==='Escape' && window.consume){ e.preventDefault(); window.consume=false; }}}>First</button>
 <div data-model-parameters-fields><input id="field"/><button id="inner">Inner</button></div>
 <button role="menuitem" id="last" onKeyDown={e=>{if(e.key==='Tab' && window.consumeTab) e.preventDefault()}}>Last</button></div> }
-function Fixture({model='good',fieldsOnly=false,parameters=1,options=0,pane=false,autoFocus=true,pending=null}={}) {
+function Fixture({model='good',fieldsOnly=false,parameters=1,options=0,pane=false,autoFocus=true,pending=null,team}={}) {
  const [selected,setSelected]=useState(model); window.selectModel=setSelected;
  const state={groups:[{id:'provider',name:'Provider',models:[{id:selected,name:selected}]}],current:{provider:'provider',model:selected},pending,status:'ready',error:null,failures:[]};
  function renderSlot(name,owner,opts) {
@@ -32,9 +32,10 @@ function Fixture({model='good',fieldsOnly=false,parameters=1,options=0,pane=fals
    : <button role="switch" aria-checked="false" id="team">Team</button>;
   if(name==='conversation.input.model.pane') return opts.entryKey==='agent-team' && <button id="toggle" role="switch" aria-checked="true" disabled={owner.locked} autoFocus={autoFocus}
    onClick={()=>{owner.dismiss(); window.focusAtDismiss=document.activeElement.getAttribute('aria-haspopup')}}>Enable Team</button>;
+  if(name==='conversation.input.model.teamIcon') return team==='filled' ? <i id="team-mark" data-size={owner.size}/> : opts.fallback;
   return <Row model={selected} fieldsOnly={fieldsOnly}/>;
  }
- return <><button id="before">Before</button><div id="moving" style={{position:'absolute',left:600,top:400}}><ModelSeat available locked={false}
+ return <><button id="before">Before</button><div id="moving" style={{position:'absolute',left:600,top:400}}><ModelSeat available locked={false} useProjection={name=>name==='agentTeam' && team ? {enabled:team!=='off'} : undefined}
  useModelDirectory={selector=>selector(state)} useModelPicker={selector=>selector(undefined)} useModelParameters={selector=>selector(parameters)} useModelOptions={selector=>selector(options)}
  useCodexSpeed={selector=>selector({status:'unknown',mode:'standard',writable:false,ultrafastModels:[]})} codex={{refresh(){},choose(){}}}
  t={key=>key} renderSlot={renderSlot}/></div><button id="after">After</button></>
@@ -104,6 +105,22 @@ test('changing selected models preserves extension row state', async () => {
     assert.equal(await page.evaluate(() => window.rowMounts), 1)
     await page.locator('[aria-haspopup="menu"]').click()
     assert.equal(await page.locator('#first').isVisible(), true)
+  } finally {
+    await context.close()
+  }
+})
+
+test('the options button carries the Team mark only while Team mode is on and the Host provides one', async () => {
+  const { context, page } = await fixture({ options: 1 })
+  const marks = async team => {
+    await page.evaluate(team => window.show({ options: 1, team }), team)
+    const trigger = page.locator('[aria-haspopup="menu"]')
+    return { team: await trigger.locator('#team-mark[data-size="16"]').count(), standard: await trigger.locator('svg').count() }
+  }
+  try {
+    assert.deepEqual(await marks('off'), { team: 0, standard: 1 })
+    assert.deepEqual(await marks('filled'), { team: 1, standard: 0 })
+    assert.deepEqual(await marks('empty'), { team: 0, standard: 1 }, 'an unfilled slot keeps the standard icon')
   } finally {
     await context.close()
   }

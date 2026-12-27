@@ -528,6 +528,73 @@ test('archiving the old selected session preserves the in-flight navigation to a
   }
 })
 
+test('New Session follows the main folder of a 0.4.0 Workspace, and the editor opens only where renaming is allowed', async () => {
+  localStorage.clear()
+  const effects = [],
+    created = []
+  const list = createSnapshotStore({ ...sessionList(2), phase: 'loading' })
+  list.update(d => {
+    for (const id of ['s0', 's1']) Object.assign(d.byId[id], { blank: true, cwd: id === 's0' ? '/old' : '/new' })
+  })
+  const workspaces = createSnapshotStore({
+    phase: 'loading',
+    items: [{ workspaceId: 'w', defaultEnvironmentId: 'e', path: '/old', title: 'w', sessionIds: ['s0', 's1'], createdAt: new Date(0).toISOString() }],
+    archivedSessionIds: [],
+    pinnedSessionIds: [],
+  })
+  const environments = createSnapshotStore([{ environmentId: 'e', resources: [{ kind: 'dir', path: '/old' }] }])
+  const allowed = { value: true }
+  const panel = createSnapshotStore({ activePanelId: null })
+  const layout = new LayoutController({ selectPanel: id => panel.set({ activePanelId: id }) }, () => true, panel)
+  const ctx = { layout, remoteAccess: { source: () => ({ getSnapshot: () => allowed.value }) }, effect: callback => effects.push(callback()) }
+  const sessions = {
+    list,
+    create: async request => {
+      created.push(request)
+      return request.sessionId ?? 'fresh'
+    },
+    retain: id => ({ sessionId: id, release() {} }),
+    subagentAddress: () => undefined,
+  }
+  const service = new UiWorkspaceService(
+    ctx,
+    {},
+    { list: workspaces, environments, updateEnvironment: async () => {} },
+    sessions,
+    { pinSessionOrder() {} },
+    () => {},
+  )
+  try {
+    service.openSession('s0')
+    service.realignBlank('w')
+    await tick()
+    assert.deepEqual(created, [], 'an unchanged main folder keeps the shown blank')
+    // The folder list changes before the Workspace row's own path does.
+    environments.set([
+      {
+        environmentId: 'e',
+        resources: [
+          { kind: 'dir', path: '/new' },
+          { kind: 'dir', path: '/old' },
+        ],
+      },
+    ])
+    service.realignBlank('w')
+    await tick()
+    assert.deepEqual(created, [{ workspaceId: 'w', sessionId: 's1' }])
+    allowed.value = false
+    service.editProject('w')
+    assert.equal(service.editorRequest.getSnapshot(), null)
+    allowed.value = true
+    service.editProject('w')
+    assert.equal(service.editorRequest.getSnapshot(), 'w')
+  } finally {
+    for (const dispose of effects) dispose?.()
+    layout.dispose()
+    localStorage.clear()
+  }
+})
+
 test('session rename guards legacy 229 and the closing composition key while normal Enter still submits', async () => {
   const writes = [],
     request = createSnapshotStore({ sessionId: 's', currentTitle: 'old' })
@@ -595,7 +662,9 @@ function browserProps(overrides = {}) {
     insertWorkspaceBefore: async () => {},
     unarchiveSession: async () => {},
     createWorkspace: async () => {},
-    searchSessions: async () => ({ items: [], hasMore: false }),
+    searchSessions: async function* () {
+      yield { items: [], hasMore: false, settled: true }
+    },
     searchResultLimit: 50,
     useDirectoryFlow: staticHook(false),
     useHostInfo: staticHook({}),
@@ -668,6 +737,42 @@ test('workspace rename keeps legacy 229 and the closing IME Enter from submittin
     input.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }))
     await act(async () => key(input, 'Enter'))
     assert.deepEqual(writes, [['w', 'New workspace']])
+  } finally {
+    await view.close()
+  }
+})
+
+test('the sidebar opens the folder editor where the Host has one, instead of its rename dialog', async () => {
+  const edits = []
+  const view = await mount(React.createElement(WorkspaceBrowser, browserProps({ editWorkspace: id => edits.push(id) })))
+  try {
+    await act(async () => view.container.querySelector('[data-workspace="w"] [data-rename]').click())
+    assert.deepEqual(edits, ['w'])
+    assert.equal(view.container.querySelector('[role="dialog"]'), null)
+  } finally {
+    await view.close()
+  }
+})
+
+test('workspace search stays pending until a page is settled, and a failed search ends it', async () => {
+  const settle = deferred()
+  const queries = []
+  const searchSessions = async function* (query) {
+    queries.push(query)
+    yield { items: [], hasMore: false, settled: false }
+    await settle.promise
+    yield { items: [], hasMore: false, settled: true }
+  }
+  const view = await mount(React.createElement(WorkspaceBrowser, browserProps({ searchSessions })))
+  try {
+    await act(async () => changeInput(view.container.querySelector('input[type="text"]'), 'needle'))
+    await act(async () => new Promise(resolve => setTimeout(resolve, 300)))
+    assert.deepEqual(queries, ['needle'])
+    assert.ok(view.container.querySelector('[role="status"][aria-busy="true"]'))
+    assert.doesNotMatch(view.container.textContent, /search\.noMatches/)
+    await act(async () => settle.resolve())
+    assert.equal(view.container.querySelector('[aria-busy="true"]'), null)
+    assert.match(view.container.textContent, /search\.noMatches/)
   } finally {
     await view.close()
   }

@@ -123,10 +123,17 @@ export type ModelSeatProps = InjectFace<ModelSeatInjected> &
   PropsLocale<'modern-model'> &
   Omit<
     PropsRenderSlots<
-      'conversation.input.model.label' | 'conversation.input.model.parameters' | 'conversation.input.model.options' | 'conversation.input.model.pane'
+      | 'conversation.input.model.label'
+      | 'conversation.input.model.parameters'
+      | 'conversation.input.model.options'
+      | 'conversation.input.model.pane'
+      | 'conversation.input.model.teamIcon'
     >,
     'SessionProvider'
   >
+
+/** The Team state official ui-agent-team publishes for a Session; the build SDK does not declare it. */
+type UseTeamProjection = (name: 'agentTeam') => { readonly enabled?: boolean } | null | undefined
 
 const GAP = 8
 const MARGIN = 12
@@ -159,7 +166,8 @@ class Rows extends Component<{ children: ReactNode }, { failed: boolean }> {
  * @param props - the seat's props.
  * @returns the button and the portaled menu.
  */
-function ModelExtras({ locked, useModelDirectory, useModelParameters, useModelOptions, useCodexSpeed, codex, t, renderSlot }: ModelSeatProps) {
+function ModelExtras({ locked, useProjection, useModelDirectory, useModelParameters, useModelOptions, useCodexSpeed, codex, t, renderSlot }: ModelSeatProps) {
+  const team = (useProjection as UseTeamProjection)('agentTeam')?.enabled === true
   const state = useModelDirectory(snapshot => snapshot)
   const registered = useModelParameters(count => count)
   const sessionOptions = useModelOptions(count => count)
@@ -544,6 +552,7 @@ function ModelExtras({ locked, useModelDirectory, useModelParameters, useModelOp
   // Something of the selected model's provider is on show; otherwise the menu holds session options alone.
   const providerShown = speeds.length > 0 || providerFilled
   const title = t(providerShown ? 'extras.trigger' : 'extras.trigger.session')
+  const icon = <IconSlidersTwoOutlineRegular size={16} />
   return (
     <span ref={rootRef} className={css.root}>
       {visible && (
@@ -565,7 +574,7 @@ function ModelExtras({ locked, useModelDirectory, useModelParameters, useModelOp
             else show(event.detail === 0)
           }}
         >
-          <IconSlidersTwoOutlineRegular size={16} />
+          {team ? renderSlot('conversation.input.model.teamIcon', { size: 16 }, { fallback: icon }) : icon}
         </button>
       )}
       {/* Portaled to body like the model menu, so the sidebar and column clips cannot crop it. */}

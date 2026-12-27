@@ -8,7 +8,7 @@ import type { ISessions, SessionBinding } from '@deepseek-ai/dsh-api-session-con
 import { IconPaperclipOutlineRegular } from '@iroha1145/dsh-modern-ui/primitives'
 import { createSnapshotStore, type BoundActions } from '@deepseek-ai/dsh-client-store'
 import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots'
-import { hostReleaseVersion, isV030Host } from '../../../host-contract.ts'
+import { hostReleaseVersion, hasV030Contracts } from '../../../host-contract.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 // Type-only service and declaration merges used by this assembly.
 import type {} from '@deepseek-ai/dsh-client-locale/client'
@@ -159,7 +159,7 @@ function concreteConversation(ctx: Context): ConversationController {
 export function apply(ctx: Context, config: Config = Config({})): void {
   const sessions = ctx.sessions
   const slots = ctx.slots
-  const v030 = isV030Host(hostReleaseVersion(ctx))
+  const v030 = hasV030Contracts(hostReleaseVersion(ctx))
   // Schemastery's field default is materialized before Cordis calls apply.
   const maxConcurrentFileUploads = config.maxConcurrentFileUploads as number
   const workspaceNavigation = ctx.get('uiWorkspace') as WorkspaceNavigation
@@ -362,7 +362,11 @@ export function apply(ctx: Context, config: Config = Config({})): void {
       'conversation.composer': { kind: 'chain', scope: 'session' },
       'conversation.composer.bar': { kind: 'single', scope: 'session-maybe' },
       'conversation.input.dock': { kind: 'list', scope: 'session' },
-      ...(v030 ? { 'conversation.hero.frame': { kind: 'hoc', scope: 'root' } as const } : {}),
+      ...(v030 ? {
+        'conversation.hero.frame': { kind: 'hoc', scope: 'root' } as const,
+        // Official 0.4.0 fills this one; on 0.3.0 it stays empty and renders the default headline.
+        'conversation.hero.headline': { kind: 'hoc', scope: 'root', inline: true } as const,
+      } : {}),
       'conversation.hero.brand.mark': { kind: 'single', scope: 'root' },
       'conversation.hero.workspace': { kind: 'single', scope: 'root' },
       'conversation.hero.agentPreset': { kind: 'single', scope: 'session-maybe' },

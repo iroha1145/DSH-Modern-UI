@@ -10,6 +10,8 @@
 
 没有模块别名劫持、原型修改、加载器拦截或官方文件覆盖。默认没有翻译/MCP 实例的官方 Web profile 不会为此凭空启用它们；存在这些顶层实例的配置副本才选择替代。
 
+从 `0.4.0` 起，安装器不再替换官方翻译器：它改为从辅助模型设置里选模型，配置字段也改了名，替代插件不认这些字段。MCP 客户端和 HTTP 抓取的配置没有变，仍会替换。
+
 ## 已运行行为检查
 
 下列 10 项行为检查由 [`tests/compat/host-replacements.test.mjs`](../tests/compat/host-replacements.test.mjs) 覆盖，属于 PR 门禁的 compat 层。它加载构建产物 `packages/modern-ui/lib/{translator,mcp-client}.js`，所以先 `npm run build`。原套件 `tests/host-compat/host.test.mjs` 随旧测试目录移除（提交 `00c143e`），2026-10-30 按原断言迁到 vitest，作为宿主侧模块拆包（hand-off WP4）的行为基线：

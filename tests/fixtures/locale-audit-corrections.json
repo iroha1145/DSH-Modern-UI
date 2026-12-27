@@ -759,6 +759,10 @@
           "toast.readingFailed": {
             "before": null,
             "after": "No se pudo confirmar el estado de lectura. Inténtalo de nuevo."
+          },
+          "menu.editWorkspace": {
+            "before": null,
+            "after": "Editar espacio de trabajo…"
           }
         },
         "fr": {
@@ -797,6 +801,10 @@
           "toast.readingFailed": {
             "before": null,
             "after": "Impossible de confirmer le statut de lecture. Réessayez."
+          },
+          "menu.editWorkspace": {
+            "before": null,
+            "after": "Modifier l’espace de travail…"
           }
         },
         "de": {
@@ -835,6 +843,10 @@
           "toast.readingFailed": {
             "before": null,
             "after": "Der Lesestatus konnte nicht bestätigt werden. Versuche es erneut."
+          },
+          "menu.editWorkspace": {
+            "before": null,
+            "after": "Arbeitsbereich bearbeiten…"
           }
         },
         "ru": {
@@ -889,6 +901,10 @@
           "toast.readingFailed": {
             "before": null,
             "after": "Не удалось подтвердить статус прочтения. Повторите попытку."
+          },
+          "menu.editWorkspace": {
+            "before": null,
+            "after": "Изменить рабочую область…"
           }
         },
         "pt": {
@@ -931,6 +947,10 @@
           "toast.readingFailed": {
             "before": null,
             "after": "Não foi possível confirmar o estado de leitura. Tente novamente."
+          },
+          "menu.editWorkspace": {
+            "before": null,
+            "after": "Editar espaço de trabalho…"
           }
         },
         "zh": {
@@ -961,6 +981,10 @@
           "toast.readingFailed": {
             "before": null,
             "after": "未能确认阅读状态，请重试"
+          },
+          "menu.editWorkspace": {
+            "before": null,
+            "after": "编辑工作区…"
           }
         },
         "en": {
@@ -991,6 +1015,10 @@
           "toast.readingFailed": {
             "before": null,
             "after": "Could not confirm reading state. Try again."
+          },
+          "menu.editWorkspace": {
+            "before": null,
+            "after": "Edit workspace…"
           }
         },
         "ja": {
@@ -1021,6 +1049,10 @@
           "toast.readingFailed": {
             "before": null,
             "after": "既読状態を確認できませんでした。再試行してください。"
+          },
+          "menu.editWorkspace": {
+            "before": null,
+            "after": "ワークスペースを編集…"
           }
         }
       }

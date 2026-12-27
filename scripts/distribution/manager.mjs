@@ -542,7 +542,7 @@ async function stage(state, options, bytes, previousReference) {
   )
   state.plugin = { name: plugin.name, version: plugin.version, integrity: options['plugin-integrity'], path: join(profile, 'node_modules', plugin.name) }
   const beforeBindings = dsh(state, [state.profile, '--dump-config'])
-  state.hostCompatibility = await bindHostCompatibility(profile, beforeBindings, backendRequire('js-yaml'))
+  state.hostCompatibility = await bindHostCompatibility(profile, beforeBindings, backendRequire('js-yaml'), state.officialSource.version)
   state.shellBinding = await bindPowerShell(profile, dsh(state, [state.profile, '--dump-config']), state.powershell, backendRequire('js-yaml'))
   const selfTest = dsh(state, [state.profile, '--dump-config'])
   if (!selfTest.includes(plugin.name)) throw new Error('Modern UI bundle is not present in composed configuration')
@@ -664,7 +664,12 @@ export async function main(argv = process.argv.slice(2)) {
           if (preflight.exitCode !== 0) throw new Error(`DSH launch preflight failed (${preflight.exitCode}): ${preflight.stderr.trim()}`)
           // Newly added Host instances follow the same reviewed profile binding path as installation.
           const profile = join(state.home, 'profiles', state.profile)
-          const hostCompatibilityRefresh = await bindHostCompatibility(profile, preflight.stdout.trim(), createRequire(state.backend)('js-yaml'))
+          const hostCompatibilityRefresh = await bindHostCompatibility(
+            profile,
+            preflight.stdout.trim(),
+            createRequire(state.backend)('js-yaml'),
+            state.officialSource?.version,
+          )
           if (hostCompatibilityRefresh.changed) console.log(JSON.stringify({ hostCompatibilityRefresh }))
           console.log(
             JSON.stringify({

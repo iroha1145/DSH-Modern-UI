@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
-import { isV030Host } from './host-lines.mjs'
+import { hasV030Contracts } from './host-lines.mjs'
 
 const root = path.resolve(import.meta.dirname, '../..')
 const escapeRegex = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -135,8 +135,8 @@ export async function runOfficialControlsChecks(backendPackage, options = {}) {
   const lacking = []
   const mixed = []
   // The v0.2.2-rc.3 settings-section-plugins-page migration removed this whole section, not
-  // just its CSS. Only accept its retirement on the 0.3.0 line, with the replacement below.
-  const pluginPage = isV030Host(version)
+  // just its CSS. Only accept its retirement from the 0.3.0 line on, with the replacement below.
+  const pluginPage = hasV030Contracts(version)
   if (pluginPage) {
     const owners = new Set([...packages.values()].map(metadata => metadata.name))
     assert.ok(!owners.has('@deepseek-ai/dsh-client-ui-settings-plugins') && !owners.has('@deepseek-ai/dsh-client-ui-settings-plugin-inventory'))

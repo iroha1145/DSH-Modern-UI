@@ -46,5 +46,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
     'conversation.input.model.options': { kind: 'list'; scope: 'session'; owner: ModelOptionsOwner }
     /** Session options may open a keyed detail view (Team mode in 0.3.0-rc.2). */
     'conversation.input.model.pane': { kind: 'keyed'; scope: 'session'; owner: ModelPaneOwner }
+    /** Official 0.4.0 puts its Team mark here; the options button shows it while the Session's Team mode is on. */
+    'conversation.input.model.teamIcon': { kind: 'single'; scope: 'session'; inline: true; owner: { readonly size: number } }
   }
 }

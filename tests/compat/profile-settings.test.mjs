@@ -94,6 +94,15 @@ test('real !!js activation is rejected without evaluation; unknown metadata is r
   assert.deepEqual(rows.at(-1).insert[0], { ...original, id: 'modern-ui-compat-translator', name: '@iroha1145/dsh-modern-ui/translator' })
 })
 
+test('the official translator stays on 0.4.0, whose configuration the replacement does not accept', () => {
+  const translator = { id: 'translator', name: '@deepseek-ai/dsh-experimental-translator', config: { provider: 'llm', llmTimeoutMs: 1234 } }
+  const mcp = { id: 'mcp', name: '@deepseek-ai/dsh-mcp-client', config: { serverName: 'local' } }
+  const bind = version => transformHostBindings('[]\n', dump([translator, mcp]), yaml, version).result.replacements.map(row => row.fromId)
+  assert.deepEqual(bind('0.4.0-rc.1'), ['mcp'])
+  assert.deepEqual(bind('0.3.0-rc.5'), ['translator', 'mcp'])
+  assert.deepEqual(bind(undefined), ['translator', 'mcp'])
+})
+
 test('presentation prompt stays on for upgrades, off for new installs, and never overrides a choice', async () => {
   const profile = await mkdtemp(join(tmpdir(), 'compat-presentation-'))
   onTestFinished(() => rm(profile, { recursive: true, force: true }))

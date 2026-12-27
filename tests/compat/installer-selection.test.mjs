@@ -31,7 +31,7 @@ test('fresh install selects the manifest default or a requested host inside the 
     assert.equal(selected.compatibility.officialSource.version, version)
   }
   // Invalid, out of range, or known broken: refused before any download.
-  for (const version of ['*', '>=0.2.1-rc.3', '0.2.0', '0.3.1', '0.3.0-rc.1', '0.2.1-rc.1', '0.2.2-alpha.2']) {
+  for (const version of ['*', '>=0.2.1-rc.3', '0.2.0', '0.3.1', '0.3.0-rc.1', '0.4.0-alpha.3', '0.4.1', '0.2.1-rc.1', '0.2.2-alpha.2']) {
     await assert.rejects(selectInstallHost({ 'backend-version': version }))
   }
 })
@@ -53,6 +53,7 @@ for (const version of supportedHostVersions) {
 
 test('host range follows SemVer precedence and the npm prerelease rule', () => {
   assert.equal(getHostCompatibility('0.3.0-rc.5').status, 'unverified')
+  assert.equal(getHostCompatibility('0.4.0-rc.1').status, 'unverified')
   for (const version of supportedHostVersions) assert.ok(satisfiesRange(version, hostRange))
   for (const version of [
     '0.2.1-rc.5',
@@ -66,9 +67,12 @@ test('host range follows SemVer precedence and the npm prerelease rule', () => {
     '0.3.0-rc.5',
     '0.3.0-rc.10',
     '0.3.0',
+    '0.4.0-rc.1',
+    '0.4.0-rc.10',
+    '0.4.0',
   ])
     assert.ok(satisfiesRange(version, hostRange), version)
-  // 0.2.2 prereleases are opted in from rc.1 and 0.3.0 ones from rc.2, each by its own comparator set;
+  // 0.2.2 and 0.4.0 prereleases are opted in from rc.1 and 0.3.0 ones from rc.2, each by its own comparator set;
   // their alphas and the next lines stay out.
   for (const version of [
     '0.2.0',
@@ -83,6 +87,9 @@ test('host range follows SemVer precedence and the npm prerelease rule', () => {
     '0.3.1-rc.1',
     '0.3.1',
     '0.4.0-alpha.2',
+    '0.4.0-alpha.3',
+    '0.4.1-rc.1',
+    '0.4.1',
     '1.0.0',
     'latest',
   ]) {
@@ -107,7 +114,7 @@ test('an existing host inside the range is allowed unverified, without community
 })
 
 test('unsupported or unrelated existing packages cannot silently use the default', async () => {
-  const unsupported = await fixture('0.4.0')
+  const unsupported = await fixture('0.5.0')
   const unrelated = await fixture(defaultHostVersion, '@example/unrelated')
   await assert.rejects(selectInstallHost({ backend: unsupported.backend }))
   await assert.rejects(selectInstallHost({}, { backend: unsupported.backend }))
@@ -131,7 +138,7 @@ test('artifact admission requires the manifest host range and no consumer build 
 })
 
 test('unsupported host install fails before touching the data home or selecting a generation', async () => {
-  const { directory, backend } = await fixture('0.4.0')
+  const { directory, backend } = await fixture('0.5.0')
   const root = join(directory, 'program')
   const home = join(directory, 'untouched-home')
   const plugin = join(directory, 'plugin.tgz')
